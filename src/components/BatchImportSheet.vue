@@ -259,7 +259,7 @@ watch(startDate, () => assignMissingDates())
         <footer class="batch-actions">
           <button class="secondary" :disabled="busy" @click="$emit('close')">取消</button>
           <button class="primary" :disabled="busy || invalidCount > 0 || !localItems.length" @click="confirm">
-            {{ busy ? '正在处理…' : (mode === 'replace' ? '确认更换' : '确认导入 ' + readyCount + ' 张') }}
+            {{ busy ? '正在处理…' : (mode === 'replace' ? '确认更换' : '确认导入 ' + readyCount + ' 天') }}
           </button>
         </footer>
       </section>
@@ -282,7 +282,7 @@ watch(startDate, () => assignMissingDates())
 .date-options { margin:4px 0 10px; }
 .date-control { display:flex; align-items:center; gap:10px; }
 .date-control label,.helper { font-size:11px; color:#777; }
-.date-control input { width:145px; border:1px solid #ddd; border-radius:7px; padding:6px 8px; font:inherit; color:#333; background:#fff; font-size:12px; }
+.date-control input { flex:0 0 160px; width:160px; min-width:160px; height:36px; white-space:nowrap; border:1px solid #ddd; border-radius:7px; padding:6px 8px; font:inherit; color:#333; background:#fff; font-size:12px; }
 .helper { margin:7px 0 0; line-height:1.5; }
 .replacement-notice { margin:7px 0 0; font-size:11px; line-height:1.5; }
 .replace-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-height:52vh; overflow:auto; padding:2px; }
@@ -301,7 +301,8 @@ watch(startDate, () => assignMissingDates())
 .alternative-choice { flex:0 0 76px; display:flex; flex-direction:column; align-items:center; gap:5px; border:1px solid #eee; border-radius:8px; padding:5px; background:#fff; color:#777; font-size:10px; }
 .alternative-choice.chosen { border-color:#333; color:#222; }
 .alternative-choice img { width:64px; height:64px; object-fit:cover; border-radius:5px; }
-.no-date-row { display:flex; align-items:center; gap:8px; margin:8px 0 0 55px; font-size:11px; color:#777; }
+.no-date-row { display:flex; align-items:center; gap:8px; margin:8px 0 0 55px; font-size:11px; color:#777; white-space:nowrap; }
+.no-date-row .target-date { flex:0 0 160px; width:160px; min-width:160px; height:36px; white-space:nowrap; }
 
 .batch-list { display:flex; flex-direction:column; gap:8px; min-height:0; max-height:48vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px; }
 .batch-item { display:grid; flex:0 0 auto; grid-template-columns:48px minmax(0,1fr) 132px 32px; align-items:center; gap:9px; min-width:0; min-height:66px; box-sizing:border-box; border:1px solid #eee; border-radius:10px; padding:8px; }
