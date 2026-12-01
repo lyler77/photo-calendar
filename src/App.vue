@@ -208,6 +208,7 @@ async function onBatchFileChange(event) {
         name,
         previewUrl: URL.createObjectURL(file),
         shotDate: shotDate ? formatDateKey(shotDate.getFullYear(), shotDate.getMonth() + 1, shotDate.getDate()) : '',
+        shotTime: shotDate ? shotDate.getTime() : null,
         targetDate: '',
         manualDate: false,
         error: ''
@@ -225,6 +226,19 @@ async function onBatchFileChange(event) {
       }
     }
   })
+
+  // 同一天有多张照片时，默认选拍摄时间最早的一张作为当天代表照片。
+  const firstByDate = new Map()
+  for (const item of results) {
+    if (!item.shotDate || item.error) continue
+    const current = firstByDate.get(item.shotDate)
+    if (!current || (item.shotTime ?? Infinity) < (current.shotTime ?? Infinity)) {
+      firstByDate.set(item.shotDate, item)
+    }
+  }
+  for (const item of results) {
+    item.isRepresentative = !item.shotDate || firstByDate.get(item.shotDate) === item
+  }
 
   batchItems.value = results
   batchVisible.value = true
