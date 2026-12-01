@@ -111,10 +111,12 @@ function toggleGroup(key) {
 const isAlternative = item => !!(item.shotDate && !item.targetDate && localItems.value.some(other =>
   other !== item && other.shotDate === item.shotDate && other.targetDate
 ))
-const invalidCount = computed(() => localItems.value.filter(item =>
-  item.error || (!item.targetDate && !isAlternative(item)) || duplicateKeys.value.has(item.targetDate)
-).length)
-const readyCount = computed(() => localItems.value.filter(item => item.targetDate && !item.error && !duplicateKeys.value.has(item.targetDate)).length)
+const invalidCount = computed(() => props.mode === 'replace'
+  ? (localItems.value.some(item => item.id === replaceSelectedId.value && !item.error) ? 0 : 1)
+  : localItems.value.filter(item => item.error || (!item.targetDate && !isAlternative(item)) || duplicateKeys.value.has(item.targetDate)).length)
+const readyCount = computed(() => props.mode === 'replace'
+  ? (localItems.value.some(item => item.id === replaceSelectedId.value && !item.error) ? 1 : 0)
+  : localItems.value.filter(item => item.targetDate && !item.error && !duplicateKeys.value.has(item.targetDate)).length)
 const errorCount = computed(() => localItems.value.filter(item => item.error).length)
 const replacementDates = computed(() => [...new Set(localItems.value
   .filter(item => item.targetDate && existingSet.value.has(item.targetDate))
@@ -190,7 +192,7 @@ watch(startDate, () => assignMissingDates())
         </header>
 
         <div class="batch-summary">
-          <strong>{{ readyCount }} 张待导入</strong>
+          <strong>{{ mode === 'replace' ? '选择 1 张作为这一天的新照片' : readyCount + ' 天待添加' }}</strong>
           <span v-if="invalidCount" class="warning">{{ invalidCount }} 张需调整</span>
           <button v-if="errorCount" class="remove-errors" :disabled="busy" @click="removeErrorItems">
             移除无法读取的 {{ errorCount }} 张
