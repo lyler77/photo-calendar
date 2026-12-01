@@ -13,7 +13,6 @@ const emit = defineEmits(['close', 'confirm', 'update:items'])
 
 const localItems = ref([])
 const startDate = ref('')
-const placementMode = ref('replace')
 
 watch(
   () => [props.visible, props.initialDate, props.anchorDate],
@@ -21,13 +20,10 @@ watch(
     if (!props.visible) return
     localItems.value = props.items.map(item => ({
       ...item,
-      replaceTargetDate: item.targetDate || '',
-      skipTargetDate: '',
-      replaceManualDate: !!item.manualDate,
-      skipManualDate: false
+      targetDate: item.shotDate || '',
+      manualDate: false
     }))
-    placementMode.value = 'replace'
-    startDate.value = props.initialDate || todayKey()
+    startDate.value = props.anchorDate || props.initialDate || todayKey()
     assignMissingDates()
   },
   { deep: true, immediate: true }
@@ -51,104 +47,32 @@ function nextKey(key) {
   date.setDate(date.getDate() + 1)
   return toKey(date)
 }
-function isReplacement(item) {
-  return !!(
-    item &&
-    props.anchorDate &&
-    placementMode.value === 'replace' &&
-    props.existingKeys.includes(item.targetDate)
-  )
-}
-
-function saveActiveMode() {
-  if (!props.anchorDate) return
-  const dateField = placementMode.value === 'replace' ? 'replaceTargetDate' : 'skipTargetDate'
-  const manualField = placementMode.value === 'replace' ? 'replaceManualDate' : 'skipManualDate'
-  for (const item of localItems.value) {
-    item[dateField] = item.targetDate || ''
-    item[manualField] = !!item.manualDate
-  }
-}
-
-function switchPlacementMode(mode) {
-  if (mode === placementMode.value || props.busy) return
-  saveActiveMode()
-  placementMode.value = mode
-  const dateField = mode === 'replace' ? 'replaceTargetDate' : 'skipTargetDate'
-  const manualField = mode === 'replace' ? 'replaceManualDate' : 'skipManualDate'
-  for (const item of localItems.value) {
-    item.targetDate = item[dateField] || ''
-    item.manualDate = !!item[manualField]
-  }
-  assignMissingDates()
-}
-
-function emitItems() {
-  emit('update:items', localItems.value.map(item => ({
-    ...item,
-    replaceExisting: isReplacement(item)
-  })))
-}
 
 function assignMissingDates() {
-  const occupied = new Set(props.existingKeys)
-
-  if (props.anchorDate) {
-    // 从指定日期格发起批量导入时，按用户选择顺序连续安排，
-    // 默认允许替换经过的已有日期；切换为“仅放入空格”时跳过已有日期。
-    let cursor = props.anchorDate
-    const reserved = new Set()
-    for (const item of localItems.value) {
-      if (item.error) {
-        item.targetDate = ''
-        continue
-      }
-      if (item.targetDate) {
-        // 已分配或手动修改过的日期都保持原样；重复日期必须留给用户处理，
-        // 不能在切换模式、删除其他照片时被自动顺延而悄悄消除。
-        reserved.add(item.targetDate)
-        continue
-      }
-      if (placementMode.value === 'skip') {
-        while (occupied.has(cursor) || reserved.has(cursor)) cursor = nextKey(cursor)
-      } else {
-        while (reserved.has(cursor)) cursor = nextKey(cursor)
-      }
-      item.targetDate = cursor
-      reserved.add(cursor)
-      cursor = nextKey(cursor)
-    }
-    saveActiveMode()
-    emitItems()
-    return
-  }
-
-  // 普通“添加照片”入口：保留 EXIF 日期优先，无日期照片填入空日期。
+  const reserved = new Set()
+  // 有拍摄日期的照片始终按真实日期归位，不受当前浏览月份或入口影响。
   for (const item of localItems.value) {
-    if (item.manualDate && item.targetDate) occupied.add(item.targetDate)
-    else if (item.shotDate && !item.error) {
-      item.targetDate = item.shotDate
-      occupied.add(item.targetDate)
-    } else {
+    if (item.error) {
       item.targetDate = ''
+      continue
     }
+    if (item.shotDate && !item.manualDate) item.targetDate = item.shotDate
+    if (item.targetDate) reserved.add(item.targetDate)
   }
 
+  // 无拍摄日期的照片才使用用户指定的起始日期，按选择顺序连续安排。
   let cursor = startDate.value || todayKey()
   for (const item of localItems.value) {
-    if (item.error || item.manualDate || item.shotDate) continue
-    while (occupied.has(cursor)) cursor = nextKey(cursor)
+    if (item.error || item.shotDate || item.manualDate || item.targetDate) continue
+    while (reserved.has(cursor)) cursor = nextKey(cursor)
     item.targetDate = cursor
-    occupied.add(cursor)
+    reserved.add(cursor)
     cursor = nextKey(cursor)
   }
   emitItems()
 }
-watch(startDate, () => { if (!props.anchorDate) assignMissingDates() })
 
-
-const occupiedSet = computed(() => new Set(props.existingKeys))
-const propsAnchorMode = computed(() => !!props.anchorDate)
+const existingSet = computed(() => new Set(props.existingKeys))
 const duplicateKeys = computed(() => {
   const counts = new Map()
   for (const item of localItems.value) {
@@ -157,20 +81,26 @@ const duplicateKeys = computed(() => {
   return new Set([...counts].filter(([, count]) => count > 1).map(([key]) => key))
 })
 const invalidCount = computed(() => localItems.value.filter(item =>
-  item.error ||
-  !item.targetDate ||
-  (occupiedSet.value.has(item.targetDate) && !isReplacement(item)) ||
-  duplicateKeys.value.has(item.targetDate)
+  item.error || !item.targetDate || duplicateKeys.value.has(item.targetDate)
 ).length)
 const readyCount = computed(() => localItems.value.length - invalidCount.value)
 const errorCount = computed(() => localItems.value.filter(item => item.error).length)
+const replacementDates = computed(() => [...new Set(localItems.value
+  .filter(item => item.targetDate && existingSet.value.has(item.targetDate))
+  .map(item => item.targetDate))])
+const replacementCount = computed(() => replacementDates.value.length)
 
+function emitItems() {
+  emit('update:items', localItems.value.map(item => ({
+    ...item,
+    // 已有日期默认替换；只改变月历记录，不删除设备原图。
+    replaceExisting: !!item.targetDate && existingSet.value.has(item.targetDate)
+  })))
+}
 function updateItem(index, field, value) {
   localItems.value[index][field] = value
   if (field === 'targetDate') {
-    // 修改一张照片的日期，不联动重排其他照片。
     localItems.value[index].manualDate = !!value
-    saveActiveMode()
     emitItems()
     return
   }
@@ -189,16 +119,16 @@ function removeErrorItems() {
 function formatShotDate(value) {
   if (!value) return ''
   const [year, month, day] = value.split('-').map(Number)
-  return month + '/' + day
+  return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0')
 }
 function confirm() {
   if (invalidCount.value || props.busy || !localItems.value.length) return
   emit('confirm', localItems.value.map(item => ({
     ...item,
-    replaceExisting: isReplacement(item)
+    replaceExisting: !!item.targetDate && existingSet.value.has(item.targetDate)
   })))
 }
-
+watch(startDate, () => assignMissingDates())
 </script>
 
 <template>
@@ -206,14 +136,12 @@ function confirm() {
     <div v-if="visible" class="batch-mask" @click.self="$emit('close')">
       <section class="batch-sheet">
         <header class="batch-header">
-          <div>
-            <h2>添加照片</h2>
-          </div>
+          <h2>添加照片</h2>
           <button class="close" :disabled="busy" @click="$emit('close')">×</button>
         </header>
 
         <div class="batch-summary">
-          <strong>{{ localItems.length }} 张</strong>
+          <strong>{{ localItems.length }} 张照片</strong>
           <span v-if="invalidCount" class="warning">{{ invalidCount }} 张需调整</span>
           <button v-if="errorCount" class="remove-errors" :disabled="busy" @click="removeErrorItems">
             移除无法读取的 {{ errorCount }} 张
@@ -221,14 +149,14 @@ function confirm() {
         </div>
 
         <section class="date-options">
-          <div v-if="anchorDate" class="placement-switch">
-            <button :class="{ active: placementMode === 'replace' }" :disabled="busy" @click="switchPlacementMode('replace')">替换已有照片</button>
-            <button :class="{ active: placementMode === 'skip' }" :disabled="busy" @click="switchPlacementMode('skip')">只放入空格</button>
-          </div>
-          <div v-if="!anchorDate" class="date-control">
+          <div class="date-control">
             <label for="batch-start-date">无拍摄日期，从</label>
             <input id="batch-start-date" v-model="startDate" type="date" :disabled="busy" />
           </div>
+          <p class="helper">有拍摄日期的照片会自动放回对应日期，不受当前月份影响。</p>
+          <p v-if="replacementCount" class="replacement-notice">
+            确认后将替换 {{ replacementCount }} 天已有照片，原始照片不会被删除。
+          </p>
         </section>
 
         <div class="batch-list">
@@ -236,14 +164,16 @@ function confirm() {
             v-for="(item, index) in localItems"
             :key="item.id"
             class="batch-item"
-            :class="{ invalid: item.error || !item.targetDate || duplicateKeys.has(item.targetDate) || (occupiedSet.has(item.targetDate) && !isReplacement(item)), unsupported: item.error }"
+            :class="{ invalid: item.error || !item.targetDate || duplicateKeys.has(item.targetDate), unsupported: item.error }"
           >
             <img v-if="item.previewUrl" :src="item.previewUrl" alt="" />
             <div v-else class="image-placeholder">!</div>
             <div class="item-info">
               <small v-if="item.error" class="warning">{{ item.error }}</small>
               <small v-else>
-                {{ item.shotDate ? '拍摄于 ' + formatShotDate(item.shotDate) : '无拍摄日期' }}<template v-if="item.targetDate && duplicateKeys.has(item.targetDate)"> · <span class="warning">日期重复</span></template><template v-else-if="item.targetDate && occupiedSet.has(item.targetDate) && !isReplacement(item)"> · <span class="warning">已有照片</span></template><template v-else-if="isReplacement(item)"> · <span class="replace-notice">将替换</span></template>
+                {{ item.shotDate ? '拍摄于 ' + formatShotDate(item.shotDate) : '未读取到拍摄日期' }}
+                <template v-if="item.targetDate && duplicateKeys.has(item.targetDate)"> · <span class="warning">导入日期重复</span></template>
+                <template v-else-if="item.targetDate && existingSet.has(item.targetDate)"> · <span class="replace-notice">将替换已有照片</span></template>
               </small>
             </div>
             <input
@@ -279,17 +209,15 @@ function confirm() {
 .batch-summary { display:flex; gap:14px; align-items:center; flex-wrap:wrap; font-size:12px; color:#777; margin:16px 0 12px; }
 .batch-summary strong { color:#222; font-size:14px; }
 .remove-errors { margin-left:auto; border:0; padding:5px 0; background:transparent; color:#b75a3b; font:inherit; font-size:11px; white-space:nowrap; }
-.remove-errors:disabled { opacity:.45; }
 .warning { color:#c65d3a !important; }
 .replace-notice { color:#b35b35 !important; font-weight:600; }
 .date-options { margin:4px 0 10px; }
-.placement-switch { display:flex; gap:6px; }
-.placement-switch button { flex:1; border:1px solid #ddd; border-radius:8px; padding:9px 8px; background:#fff; color:#555; font-size:12px; }
-.placement-switch button.active { border-color:#222; background:#222; color:#fff; }
-.date-control { display:flex; align-items:center; justify-content:flex-start; gap:10px; }
-.date-control label { font-size:11px; color:#777; }
+.date-control { display:flex; align-items:center; gap:10px; }
+.date-control label,.helper { font-size:11px; color:#777; }
 .date-control input { width:145px; border:1px solid #ddd; border-radius:7px; padding:6px 8px; font:inherit; color:#333; background:#fff; font-size:12px; }
-.batch-list { display:flex; flex:0 1 auto; flex-direction:column; gap:8px; min-height:0; max-height:48vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px; }
+.helper { margin:7px 0 0; line-height:1.5; }
+.replacement-notice { margin:7px 0 0; font-size:11px; line-height:1.5; }
+.batch-list { display:flex; flex-direction:column; gap:8px; min-height:0; max-height:48vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px; }
 .batch-item { display:grid; flex:0 0 auto; grid-template-columns:48px minmax(0,1fr) 132px 32px; align-items:center; gap:9px; min-width:0; min-height:66px; box-sizing:border-box; border:1px solid #eee; border-radius:10px; padding:8px; }
 .batch-item.invalid { border-color:#e6b49d; background:#fffaf7; }
 .batch-item.unsupported { background:#fafafa; border-style:dashed; }
@@ -308,50 +236,11 @@ function confirm() {
 .batch-actions button:disabled { opacity:.4; }
 @media (max-width:620px) {
   .batch-sheet { padding-left:14px; padding-right:14px; }
-  .batch-list { max-height:48vh; }
-  .batch-item {
-    flex:0 0 auto;
-    grid-template-columns:42px minmax(0,1fr) 32px;
-    grid-template-rows:auto auto;
-    align-content:center;
-    align-items:center;
-    column-gap:8px;
-    row-gap:4px;
-    min-height:72px;
-    padding:9px;
-  }
-  .batch-item > img,.batch-item > .image-placeholder {
-    grid-column:1;
-    grid-row:1 / span 2;
-    align-self:center;
-  }
-  .batch-item .item-info {
-    grid-column:2;
-    grid-row:1;
-    align-self:center;
-    min-width:0;
-    min-height:16px;
-  }
-  .batch-item .target-date {
-    grid-column:2;
-    grid-row:2;
-    width:100%;
-    min-width:0;
-    align-self:center;
-    font-size:13px;
-    padding:6px 7px;
-    -webkit-appearance:none;
-    appearance:none;
-  }
-  .batch-item .remove {
-    grid-column:3;
-    grid-row:1 / span 2;
-    align-self:center;
-    justify-self:center;
-    width:32px;
-    height:32px;
-  }
-  .batch-item img,.image-placeholder { width:42px; height:42px; }
+  .batch-item { grid-template-columns:42px minmax(0,1fr) 32px; grid-template-rows:auto auto; align-content:center; align-items:center; column-gap:8px; row-gap:4px; min-height:72px; padding:9px; }
+  .batch-item > img,.batch-item > .image-placeholder { grid-column:1; grid-row:1 / span 2; align-self:center; width:42px; height:42px; }
+  .batch-item .item-info { grid-column:2; grid-row:1; align-self:center; min-width:0; min-height:16px; }
+  .batch-item .target-date { grid-column:2; grid-row:2; width:100%; min-width:0; align-self:center; font-size:13px; padding:6px 7px; -webkit-appearance:none; appearance:none; }
+  .batch-item .remove { grid-column:3; grid-row:1 / span 2; align-self:center; justify-self:center; width:32px; height:32px; }
   .item-info small { font-size:11px; line-height:1.25; }
 }
 </style>
