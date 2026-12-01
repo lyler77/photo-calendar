@@ -101,6 +101,7 @@ watch(
   () => {
     scheduleSave()
     document.body.style.backgroundColor = hasBgImage.value ? '#000' : style.backgroundColor
+    document.body.classList.toggle('with-background-image', hasBgImage.value)
   },
   { deep: true, immediate: true }
 )
