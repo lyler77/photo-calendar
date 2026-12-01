@@ -117,7 +117,7 @@ function onOpacityChange(e) {
 .sheet {
   width: 100%;
   max-width: 560px;
-  background: #fff;
+  background: var(--paper-white);
   border-radius: 16px 16px 0 0;
   padding: 8px 18px calc(16px + env(safe-area-inset-bottom));
   max-height: 80vh;
@@ -159,7 +159,7 @@ h3 {
   cursor: pointer;
 }
 .template-card.active {
-  border-color: #ff6b6b;
+  border-color: var(--terracotta);
 }
 .swatch {
   width: 100%;
@@ -180,7 +180,7 @@ h3 {
   padding: 0;
 }
 .color-dot.active {
-  border-color: #ff6b6b;
+  border-color: var(--terracotta);
   box-shadow: 0 0 0 2px #fff inset;
 }
 .chip {
@@ -193,12 +193,12 @@ h3 {
   cursor: pointer;
 }
 .chip.active {
-  background: #222;
+  background: var(--ink);
   color: #fff;
-  border-color: #222;
+  border-color: var(--ink);
 }
 .chip.danger {
-  color: #e54;
+  color: var(--danger);
   border-color: #fbdcdc;
   background: #fff6f6;
 }
