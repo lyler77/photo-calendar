@@ -7,7 +7,8 @@ const props = defineProps({
   existingKeys: { type: Array, default: () => [] },
   initialDate: { type: String, default: '' },
   anchorDate: { type: String, default: '' },
-  busy: { type: Boolean, default: false }
+  busy: { type: Boolean, default: false },
+  mode: { type: String, default: 'batch' }
 })
 const emit = defineEmits(['close', 'confirm', 'update:items'])
 
@@ -15,16 +16,19 @@ const localItems = ref([])
 const startDate = ref('')
 
 watch(
-  () => [props.visible, props.initialDate, props.anchorDate],
+  () => [props.visible, props.initialDate, props.anchorDate, props.mode],
   () => {
     if (!props.visible) return
     localItems.value = props.items.map(item => ({
       ...item,
-      targetDate: item.shotDate && item.isRepresentative !== false ? item.shotDate : '',
-      manualDate: false
+      targetDate: props.mode === 'replace'
+        ? (props.anchorDate || props.initialDate)
+        : (item.shotDate && item.isRepresentative !== false ? item.shotDate : ''),
+      manualDate: props.mode === 'replace'
     }))
     startDate.value = props.anchorDate || props.initialDate || todayKey()
-    assignMissingDates()
+    if (props.mode === 'replace') emitItems()
+    else assignMissingDates()
   },
   { deep: true, immediate: true }
 )
@@ -156,7 +160,7 @@ watch(startDate, () => assignMissingDates())
     <div v-if="visible" class="batch-mask" @click.self="$emit('close')">
       <section class="batch-sheet">
         <header class="batch-header">
-          <h2>添加照片</h2>
+          <h2>{{ mode === 'replace' ? '更换这一天的照片' : '添加照片' }}</h2>
           <button class="close" :disabled="busy" @click="$emit('close')">×</button>
         </header>
 
@@ -168,7 +172,7 @@ watch(startDate, () => assignMissingDates())
           </button>
         </div>
 
-        <section class="date-options">
+        <section v-if="mode !== 'replace'" class="date-options">
           <div class="date-control">
             <label for="batch-start-date">无拍摄日期，从</label>
             <input id="batch-start-date" v-model="startDate" type="date" :disabled="busy" />
@@ -191,12 +195,12 @@ watch(startDate, () => assignMissingDates())
             <div class="item-info">
               <small v-if="item.error" class="warning">{{ item.error }}</small>
               <small v-else>
-                {{ item.shotDate ? '拍摄于 ' + formatShotDate(item.shotDate) : '未读取到拍摄日期' }}
+                {{ mode === 'replace' ? '仅更换当前日期' : (item.shotDate ? '拍摄于 ' + formatShotDate(item.shotDate) : '未读取到拍摄日期') }}
                 <template v-if="item.targetDate && existingSet.has(item.targetDate)"> · <span class="replace-notice">将替换已有照片</span></template>
                 <template v-else-if="isAlternative(item)"> · 同一天的其他照片</template>
               </small>
               <button
-                v-if="isAlternative(item)"
+                v-if="mode !== 'replace' && isAlternative(item)"
                 class="choose-photo"
                 type="button"
                 :disabled="busy"
@@ -207,7 +211,7 @@ watch(startDate, () => assignMissingDates())
               class="target-date"
               type="date"
               :value="item.targetDate || ''"
-              :disabled="!!item.error || busy"
+              :disabled="mode === 'replace' || !!item.error || busy"
               :aria-label="'安排日期'"
               @change="updateItem(index, 'targetDate', $event.target.value)"
             />
@@ -219,7 +223,7 @@ watch(startDate, () => assignMissingDates())
         <footer class="batch-actions">
           <button class="secondary" :disabled="busy" @click="$emit('close')">取消</button>
           <button class="primary" :disabled="busy || invalidCount > 0 || !localItems.length" @click="confirm">
-            {{ busy ? '正在处理…' : '确认导入 ' + readyCount + ' 张' }}
+            {{ busy ? '正在处理…' : (mode === 'replace' ? '确认更换' : '确认导入 ' + readyCount + ' 张') }}
           </button>
         </footer>
       </section>
