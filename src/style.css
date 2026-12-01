@@ -23,9 +23,23 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 body {
   margin: 0;
   background-color: var(--paper, #f5f0e7);
-  background-image: radial-gradient(rgba(76, 66, 76, .035) .55px, transparent .55px);
-  background-size: 8px 8px;
   -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-color: rgba(245, 240, 231, .72);
+  background-image: radial-gradient(rgba(76, 66, 76, .075) .65px, transparent .65px);
+  background-size: 7px 7px;
+}
+
+.app {
+  position: relative;
+  z-index: 1;
 }
 
 .fade-enter-active,
