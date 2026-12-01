@@ -20,7 +20,7 @@ watch(
     if (!props.visible) return
     localItems.value = props.items.map(item => ({
       ...item,
-      targetDate: item.shotDate || '',
+      targetDate: item.shotDate && item.isRepresentative !== false ? item.shotDate : '',
       manualDate: false
     }))
     startDate.value = props.anchorDate || props.initialDate || todayKey()
@@ -80,10 +80,13 @@ const duplicateKeys = computed(() => {
   }
   return new Set([...counts].filter(([, count]) => count > 1).map(([key]) => key))
 })
+const isAlternative = item => !!(item.shotDate && !item.targetDate && localItems.value.some(other =>
+  other !== item && other.shotDate === item.shotDate && other.targetDate
+))
 const invalidCount = computed(() => localItems.value.filter(item =>
-  item.error || !item.targetDate || duplicateKeys.value.has(item.targetDate)
+  item.error || (!item.targetDate && !isAlternative(item)) || duplicateKeys.value.has(item.targetDate)
 ).length)
-const readyCount = computed(() => localItems.value.length - invalidCount.value)
+const readyCount = computed(() => localItems.value.filter(item => item.targetDate && !item.error && !duplicateKeys.value.has(item.targetDate)).length)
 const errorCount = computed(() => localItems.value.filter(item => item.error).length)
 const replacementDates = computed(() => [...new Set(localItems.value
   .filter(item => item.targetDate && existingSet.value.has(item.targetDate))
@@ -96,6 +99,21 @@ function emitItems() {
     // 已有日期默认替换；只改变月历记录，不删除设备原图。
     replaceExisting: !!item.targetDate && existingSet.value.has(item.targetDate)
   })))
+}
+function chooseRepresentative(index) {
+  const item = localItems.value[index]
+  if (!item?.shotDate || props.busy) return
+  for (const other of localItems.value) {
+    if (other.shotDate === item.shotDate) {
+      other.targetDate = ''
+      other.manualDate = false
+      other.isRepresentative = false
+    }
+  }
+  item.targetDate = item.shotDate
+  item.manualDate = false
+  item.isRepresentative = true
+  emitItems()
 }
 function updateItem(index, field, value) {
   localItems.value[index][field] = value
@@ -122,10 +140,10 @@ function formatShotDate(value) {
   return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0')
 }
 function confirm() {
-  if (invalidCount.value || props.busy || !localItems.value.length) return
-  emit('confirm', localItems.value.map(item => ({
+  if (invalidCount.value || props.busy || !readyCount.value) return
+  emit('confirm', localItems.value.filter(item => item.targetDate).map(item => ({
     ...item,
-    replaceExisting: !!item.targetDate && existingSet.value.has(item.targetDate)
+    replaceExisting: existingSet.value.has(item.targetDate)
   })))
 }
 watch(startDate, () => assignMissingDates())
@@ -141,7 +159,7 @@ watch(startDate, () => assignMissingDates())
         </header>
 
         <div class="batch-summary">
-          <strong>{{ localItems.length }} 张照片</strong>
+          <strong>{{ readyCount }} 张待导入</strong>
           <span v-if="invalidCount" class="warning">{{ invalidCount }} 张需调整</span>
           <button v-if="errorCount" class="remove-errors" :disabled="busy" @click="removeErrorItems">
             移除无法读取的 {{ errorCount }} 张
@@ -172,9 +190,16 @@ watch(startDate, () => assignMissingDates())
               <small v-if="item.error" class="warning">{{ item.error }}</small>
               <small v-else>
                 {{ item.shotDate ? '拍摄于 ' + formatShotDate(item.shotDate) : '未读取到拍摄日期' }}
-                <template v-if="item.targetDate && duplicateKeys.has(item.targetDate)"> · <span class="warning">导入日期重复</span></template>
-                <template v-else-if="item.targetDate && existingSet.has(item.targetDate)"> · <span class="replace-notice">将替换已有照片</span></template>
+                <template v-if="item.targetDate && existingSet.has(item.targetDate)"> · <span class="replace-notice">将替换已有照片</span></template>
+                <template v-else-if="isAlternative(item)"> · 同一天的其他照片</template>
               </small>
+              <button
+                v-if="isAlternative(item)"
+                class="choose-photo"
+                type="button"
+                :disabled="busy"
+                @click="chooseRepresentative(index)"
+              >选这张</button>
             </div>
             <input
               class="target-date"
@@ -211,6 +236,7 @@ watch(startDate, () => assignMissingDates())
 .remove-errors { margin-left:auto; border:0; padding:5px 0; background:transparent; color:#b75a3b; font:inherit; font-size:11px; white-space:nowrap; }
 .warning { color:#c65d3a !important; }
 .replace-notice { color:#b35b35 !important; font-weight:600; }
+.choose-photo { align-self:flex-start; border:0; padding:2px 0; background:transparent; color:#555; font-size:10px; text-decoration:underline; }
 .date-options { margin:4px 0 10px; }
 .date-control { display:flex; align-items:center; gap:10px; }
 .date-control label,.helper { font-size:11px; color:#777; }
@@ -242,5 +268,6 @@ watch(startDate, () => assignMissingDates())
   .batch-item .target-date { grid-column:2; grid-row:2; width:100%; min-width:0; align-self:center; font-size:13px; padding:6px 7px; -webkit-appearance:none; appearance:none; }
   .batch-item .remove { grid-column:3; grid-row:1 / span 2; align-self:center; justify-self:center; width:32px; height:32px; }
   .item-info small { font-size:11px; line-height:1.25; }
+  .choose-photo { font-size:11px; }
 }
 </style>
