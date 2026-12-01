@@ -55,17 +55,17 @@ defineEmits(['close', 'save', 'copy', 'change-type'])
 .mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 150; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 560px; background: var(--paper-white); border-radius: 16px 16px 0 0; padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; }
 .handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; margin: 6px auto 10px; }
-.tabs { display: flex; gap: 8px; margin-bottom: 14px; background: #f2f2f2; padding: 4px; border-radius: 10px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; background: #f1ece5; padding: 4px; border-radius: 10px; }
 .tabs button { flex: 1; padding: 8px 0; border: none; background: transparent; font-size: 13px; color: #666; border-radius: 8px; cursor: pointer; }
 .tabs button small { font-size: 10px; opacity: 0.7; }
 .tabs button.active { background: var(--paper-white); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
-.preview-wrap { display: flex; align-items: center; justify-content: center; min-height: 220px; max-height: 50vh; background: #f7f7f7; border-radius: 10px; padding: 8px; overflow: hidden; }
+.preview-wrap { display: flex; align-items: center; justify-content: center; min-height: 220px; max-height: 50vh; background: #f3eee7; border-radius: 10px; padding: 8px; overflow: hidden; }
 .preview-img { max-width: 100%; max-height: 50vh; object-fit: contain; border-radius: 6px; }
 .loading, .error { font-size: 14px; color: #888; padding: 60px 0; }
 .error { color: var(--danger); }
 .tip-warn { text-align: center; font-size: 12px; color: #e88f00; margin: 8px 0 0; }
 .actions { display: flex; gap: 10px; margin-top: 14px; }
-.btn { flex: 1; padding: 14px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; background: #f2f2f2; color: #333; }
+.btn { flex: 1; padding: 14px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; background: #eee8df; color: var(--ink); }
 .btn.primary { flex: 2; background: var(--ink); color: #fff; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .tip { text-align: center; font-size: 12px; color: #888; line-height: 1.6; margin: 12px 0 0; }
