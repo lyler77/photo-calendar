@@ -238,6 +238,10 @@ watch(startDate, () => assignMissingDates())
                 <small v-else-if="group.selected && group.selected.error" class="warning">{{ group.selected.error }}</small>
                 <small v-else>{{ group.selected && group.selected.targetDate ? "将加入 " + group.selected.targetDate : "待安排日期" }}</small>
                 <small v-if="group.selected && group.selected.targetDate && existingSet.has(group.selected.targetDate)" class="replace-notice">将替换这一天已有的照片</small>
+                <div v-if="!group.date && group.selected && group.selected.targetDate" class="no-date-row">
+                  <label>安排到</label>
+                  <input class="target-date" type="date" :value="group.selected.targetDate" :disabled="busy" @change="updateItem(localItems.indexOf(group.selected), 'targetDate', $event.target.value)" />
+                </div>
               </div>
               <button v-if="group.items.length > 1" class="group-toggle" type="button" :disabled="busy" @click="toggleGroup(group.key)">{{ expandedGroups.has(group.key) ? "收起" : "更换代表照片" }}</button>
               <button v-else class="remove" :disabled="busy" aria-label="从本次导入中删除" @click="removeItem(localItems.indexOf(group.items[0]))">×</button>
@@ -247,10 +251,6 @@ watch(startDate, () => assignMissingDates())
                 <img v-if="item.previewUrl" :src="item.previewUrl" alt="" />
                 <span>{{ group.selected && group.selected.id === item.id ? "当前使用" : "选这张" }}</span>
               </button>
-            </div>
-            <div v-if="!group.date && group.selected && group.selected.targetDate" class="no-date-row">
-              <label>安排到</label>
-              <input class="target-date" type="date" :value="group.selected.targetDate" :disabled="busy" @change="updateItem(localItems.indexOf(group.selected), 'targetDate', $event.target.value)" />
             </div>
           </article>
           <p v-if="!localItems.length" class="empty-list">没有待导入的照片了</p>
@@ -291,8 +291,8 @@ watch(startDate, () => assignMissingDates())
 .replace-choice img,.replace-choice .image-placeholder { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; }
 .replace-choice small { font-size:9px; }
 .date-group { border:1px solid #eee; border-radius:10px; padding:8px; }
-.group-main { display:flex; align-items:center; gap:9px; min-height:54px; }
-.group-main > img,.group-main > .image-placeholder { width:46px; height:46px; flex:0 0 46px; object-fit:cover; border-radius:6px; }
+.group-main { display:flex; align-items:center; gap:9px; min-height:48px; }
+.group-main > img,.group-main > .image-placeholder { width:44px; height:44px; flex:0 0 44px; object-fit:cover; border-radius:6px; }
 .group-info { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; }
 .group-info strong { font-size:13px; font-weight:600; }
 .group-info small { font-size:10px; color:#888; line-height:1.35; }
@@ -301,8 +301,8 @@ watch(startDate, () => assignMissingDates())
 .alternative-choice { flex:0 0 76px; display:flex; flex-direction:column; align-items:center; gap:5px; border:1px solid #eee; border-radius:8px; padding:5px; background:#fff; color:#777; font-size:10px; }
 .alternative-choice.chosen { border-color:#333; color:#222; }
 .alternative-choice img { width:64px; height:64px; object-fit:cover; border-radius:5px; }
-.no-date-row { display:flex; align-items:center; gap:8px; margin:8px 0 0 55px; font-size:11px; color:#777; white-space:nowrap; }
-.no-date-row .target-date { flex:0 0 132px; width:132px; min-width:132px; max-width:132px; height:32px; box-sizing:border-box; padding:4px 5px; font-size:12px; white-space:nowrap; }
+.no-date-row { display:flex; align-items:center; gap:7px; margin:4px 0 0; font-size:11px; color:#777; white-space:nowrap; }
+.no-date-row .target-date { flex:0 0 132px; width:132px; min-width:132px; max-width:132px; height:30px; box-sizing:border-box; padding:3px 5px; font-size:12px; white-space:nowrap; }
 
 .batch-list { display:flex; flex-direction:column; gap:8px; min-height:0; max-height:48vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px; }
 .batch-item { display:grid; flex:0 0 auto; grid-template-columns:48px minmax(0,1fr) 132px 32px; align-items:center; gap:9px; min-width:0; min-height:66px; box-sizing:border-box; border:1px solid #eee; border-radius:10px; padding:8px; }
