@@ -522,7 +522,7 @@ function showPrivacy() {
       <button class="batch-import-btn" @click="openBatchPicker">添加照片</button>
       <button class="help-link" :style="{ color: themeSubColor }" @click="guideVisible = true">使用说明</button>
     </div>
-    <input ref="batchFileInput" type="file" accept="image/*" :multiple="batchMode !== 'replace'" hidden @change="onBatchFileChange" />
+    <input ref="batchFileInput" type="file" accept="image/*" :multiple="true" hidden @change="onBatchFileChange" />
 
     <p class="footer-note" :style="{ color: themeSubColor }">
       作品仅保存在本机浏览器，<span style="text-decoration:underline;cursor:pointer" @click="showPrivacy">隐私说明</span>
