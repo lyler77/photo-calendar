@@ -603,13 +603,13 @@ function showPrivacy() {
 
 <style scoped>
 .storage-error-mask { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.55); }
-.storage-error-panel { width:min(100%,380px); padding:24px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
+.storage-error-panel { width:min(100%,380px); padding:24px; border-radius:16px; background:var(--paper-white); color:var(--ink); box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .storage-error-panel h2 { margin:0 0 12px; font-size:18px; }
 .storage-error-panel p { margin:0 0 20px; color:#666; font-size:14px; line-height:1.7; }
-.storage-error-panel button { width:100%; padding:12px; border:0; border-radius:9px; background:#222; color:#fff; font:inherit; }
+.storage-error-panel button { width:100%; padding:12px; border:0; border-radius:9px; background:var(--ink); color:#fff; font:inherit; }
 .bg-layer { position:fixed; inset:0; background-size:cover; background-position:center; z-index:-2; }
 .bg-overlay { position:fixed; inset:0; z-index:-1; }
-.app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,'PingFang SC',sans-serif; color:#222; min-height:100vh; }
+.app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,'PingFang SC',sans-serif; color:var(--ink); min-height:100vh; }
 .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
@@ -630,5 +630,5 @@ function showPrivacy() {
 .footer-note { font-size:11px; text-align:center; margin-top:16px; }
 .bottom-bar { position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:50; display:flex; gap:10px; }
 .bar-btn { padding:12px 28px; border:none; border-radius:24px; background:rgba(0,0,0,.82); color:#fff; font-size:14px; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.2); }
-.bar-btn.primary { background:#ff6b6b; }
+.bar-btn.primary { background:var(--terracotta); }
 </style>
