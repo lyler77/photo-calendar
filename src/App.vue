@@ -21,6 +21,7 @@ const year = ref(now.getFullYear())
 const month = ref(now.getMonth() + 1)
 
 const batchFileInput = ref(null)
+const batchMode = ref('batch')
 const batchVisible = ref(false)
 const batchBusy = ref(false)
 const batchItems = ref([])
@@ -150,13 +151,15 @@ function onSnackbarAction() {
   if (s?.onAction) s.onAction()
 }
 
-function openPicker(dateKey) {
+function openPicker(dateKey, mode = 'batch') {
+  batchMode.value = mode
   batchAnchorDate.value = dateKey
   batchInitialDate.value = dateKey
   batchFileInput.value?.click()
 }
 
 function openBatchPicker() {
+  batchMode.value = 'batch'
   const firstDay = year.value + '-' + String(month.value).padStart(2, '0') + '-01'
   batchAnchorDate.value = firstDay
   batchInitialDate.value = firstDay
@@ -201,7 +204,7 @@ async function onBatchFileChange(event) {
       }
       const bitmap = await loadBitmap(file)
       if (bitmap?.close) bitmap.close()
-      const shotDate = await readShotTime(file)
+      const shotDate = batchMode.value === 'replace' ? null : await readShotTime(file)
       return {
         id,
         file,
@@ -209,8 +212,8 @@ async function onBatchFileChange(event) {
         previewUrl: URL.createObjectURL(file),
         shotDate: shotDate ? formatDateKey(shotDate.getFullYear(), shotDate.getMonth() + 1, shotDate.getDate()) : '',
         shotTime: shotDate ? shotDate.getTime() : null,
-        targetDate: '',
-        manualDate: false,
+        targetDate: batchMode.value === 'replace' ? batchAnchorDate.value : '',
+        manualDate: batchMode.value === 'replace',
         error: ''
       }
     } catch (error) {
@@ -220,8 +223,8 @@ async function onBatchFileChange(event) {
         name,
         previewUrl: '',
         shotDate: '',
-        targetDate: '',
-        manualDate: false,
+        targetDate: batchMode.value === 'replace' ? batchAnchorDate.value : '',
+        manualDate: batchMode.value === 'replace',
         error: '格式暂不支持或图片已损坏，请移除后换用 JPG、PNG 或 WebP'
       }
     }
@@ -331,7 +334,7 @@ function onCellClick(dateKey) {
 function onReplace() {
   const key = selectedDateKey.value
   selectedDateKey.value = ''
-  if (key) openPicker(key)
+  if (key) openPicker(key, 'replace')
 }
 function onView() {
   viewingUrl.value = photos[selectedDateKey.value]?.url || ''
@@ -519,7 +522,7 @@ function showPrivacy() {
       <button class="batch-import-btn" @click="openBatchPicker">添加照片</button>
       <button class="help-link" :style="{ color: themeSubColor }" @click="guideVisible = true">使用说明</button>
     </div>
-    <input ref="batchFileInput" type="file" accept="image/*" multiple hidden @change="onBatchFileChange" />
+    <input ref="batchFileInput" type="file" accept="image/*" :multiple="batchMode !== 'replace'" hidden @change="onBatchFileChange" />
 
     <p class="footer-note" :style="{ color: themeSubColor }">
       作品仅保存在本机浏览器，<span style="text-decoration:underline;cursor:pointer" @click="showPrivacy">隐私说明</span>
@@ -548,6 +551,7 @@ function showPrivacy() {
       :initial-date="batchInitialDate"
       :anchor-date="batchAnchorDate"
       :busy="batchBusy"
+      :mode="batchMode"
       @update:items="updateBatchItems"
       @confirm="confirmBatchImport"
       @close="closeBatch"
