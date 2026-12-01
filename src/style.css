@@ -32,9 +32,15 @@ body::before {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-color: rgba(245, 240, 231, .72);
+  background-color: rgba(245, 240, 231, .28);
   background-image: radial-gradient(rgba(76, 66, 76, .075) .65px, transparent .65px);
   background-size: 7px 7px;
+}
+
+
+body.with-background-image::before {
+  background-color: transparent;
+  background-image: none;
 }
 
 .app {
