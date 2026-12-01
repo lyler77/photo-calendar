@@ -4,10 +4,10 @@ import { compressImage } from './useImage'
 export const TEMPLATES = {
   'minimal-white': {
     name: '极简白',
-    backgroundColor: '#ffffff',
-    cellBorderColor: '#eeeeee',
-    textColor: '#333333',
-    weekLabelColor: '#888888'
+    backgroundColor: '#f5f0e7',
+    cellBorderColor: '#ded6ca',
+    textColor: '#343342',
+    weekLabelColor: '#77717d'
   },
   'warm-paper': {
     name: '暖纸感',
