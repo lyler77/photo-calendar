@@ -210,7 +210,24 @@ watch(startDate, () => assignMissingDates())
           </p>
         </section>
 
-        <div class="batch-list">
+        <div v-if="mode === 'replace'" class="replace-grid">
+          <button
+            v-for="item in localItems"
+            :key="item.id"
+            type="button"
+            class="replace-choice"
+            :class="{ chosen: replaceSelectedId === item.id, unsupported: item.error }"
+            :disabled="busy || !!item.error"
+            @click="replaceSelectedId = item.id"
+          >
+            <img v-if="item.previewUrl" :src="item.previewUrl" alt="" />
+            <span v-else class="image-placeholder">!</span>
+            <span>{{ replaceSelectedId === item.id ? '✓ 已选择' : '选择这张' }}</span>
+            <small v-if="item.error" class="warning">{{ item.error }}</small>
+          </button>
+          <p v-if="!localItems.length" class="empty-list">没有可用的照片</p>
+        </div>
+        <div v-else class="batch-list">
           <article v-for="group in groupedItems" :key="group.key" class="date-group">
             <div class="group-main">
               <img v-if="group.selected && group.selected.previewUrl" :src="group.selected.previewUrl" alt="" />
@@ -268,6 +285,11 @@ watch(startDate, () => assignMissingDates())
 .date-control input { width:145px; border:1px solid #ddd; border-radius:7px; padding:6px 8px; font:inherit; color:#333; background:#fff; font-size:12px; }
 .helper { margin:7px 0 0; line-height:1.5; }
 .replacement-notice { margin:7px 0 0; font-size:11px; line-height:1.5; }
+.replace-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-height:52vh; overflow:auto; padding:2px; }
+.replace-choice { min-width:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:7px; border:1px solid #eee; border-radius:10px; background:#fff; color:#777; font-size:11px; }
+.replace-choice.chosen { border:2px solid #333; padding:6px; color:#222; background:#fafafa; }
+.replace-choice img,.replace-choice .image-placeholder { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; }
+.replace-choice small { font-size:9px; }
 .date-group { border:1px solid #eee; border-radius:10px; padding:8px; }
 .group-main { display:flex; align-items:center; gap:9px; min-height:54px; }
 .group-main > img,.group-main > .image-placeholder { width:46px; height:46px; flex:0 0 46px; object-fit:cover; border-radius:6px; }
