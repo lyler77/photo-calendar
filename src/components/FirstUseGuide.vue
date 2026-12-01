@@ -74,7 +74,7 @@ h2 { font-size:19px; line-height:1.35; margin:0; font-weight:600; letter-spacing
 .step-number { font-size:11px; color:var(--guide-muted); font-variant-numeric:tabular-nums; }
 .steps strong { display:block; font-size:13px; font-weight:600; }
 .steps small { display:block; font-size:11px; line-height:1.5; color:var(--guide-muted); margin-top:3px; }
-.guide-start { width:100%; border:0; border-radius:10px; background:#222; color:#fff; padding:13px; font-size:14px; }
+.guide-start { width:100%; border:0; border-radius:10px; background:var(--ink); color:#fff; padding:13px; font-size:14px; }
 .with-background-image .guide-start { background:#fff; color:#222; }
 .privacy { text-align:center; font-size:10px; color:var(--guide-muted); margin:10px 0 0; }
 @media (min-width:700px) {
