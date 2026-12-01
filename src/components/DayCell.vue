@@ -21,7 +21,7 @@ const customStyle = computed(() => {
     // 有背景图时，当天格子也使用半透明背景，同时保留红色日期边框
     return {
       backgroundColor: 'rgba(255,255,255,0.15)',
-      borderColor: props.cell.isToday ? '#ff6b6b' : 'rgba(255,255,255,0.3)'
+      borderColor: props.cell.isToday ? 'var(--terracotta)' : 'rgba(255,255,255,0.3)'
     }
   }
   if (props.cell.isToday) return {} // 无背景图时由 today class 保留红色边框
@@ -58,10 +58,10 @@ const textStyle = computed(() => {
 .cell {
   position: relative;
   aspect-ratio: 1 / 1;
-  border: 1px solid #eee;
+  border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
-  background: #fff;
+  background: var(--paper-white);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
@@ -76,7 +76,7 @@ const textStyle = computed(() => {
   transform: scale(0.98);
 }
 .cell.today {
-  border-color: #ff6b6b;
+  border-color: var(--terracotta);
   border-width: 2px;
 }
 .photo {
