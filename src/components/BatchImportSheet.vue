@@ -88,6 +88,26 @@ const duplicateKeys = computed(() => {
   }
   return new Set([...counts].filter(([, count]) => count > 1).map(([key]) => key))
 })
+const groupedItems = computed(() => {
+  const groups = new Map()
+  for (const item of localItems.value) {
+    const key = item.shotDate ? 'date:' + item.shotDate : 'item:' + item.id
+    if (!groups.has(key)) groups.set(key, { key, date: item.shotDate, items: [] })
+    groups.get(key).items.push(item)
+  }
+  return [...groups.values()].map(group => ({
+    ...group,
+    selected: group.items.find(item => item.targetDate) || group.items.find(item => !item.error) || group.items[0]
+  }))
+})
+const expandedGroups = ref(new Set())
+function toggleGroup(key) {
+  const next = new Set(expandedGroups.value)
+  if (next.has(key)) next.delete(key)
+  else next.add(key)
+  expandedGroups.value = next
+}
+
 const isAlternative = item => !!(item.shotDate && !item.targetDate && localItems.value.some(other =>
   other !== item && other.shotDate === item.shotDate && other.targetDate
 ))
@@ -189,38 +209,30 @@ watch(startDate, () => assignMissingDates())
         </section>
 
         <div class="batch-list">
-          <article
-            v-for="(item, index) in localItems"
-            :key="item.id"
-            class="batch-item"
-            :class="{ invalid: item.error || !item.targetDate || duplicateKeys.has(item.targetDate), unsupported: item.error }"
-          >
-            <img v-if="item.previewUrl" :src="item.previewUrl" alt="" />
-            <div v-else class="image-placeholder">!</div>
-            <div class="item-info">
-              <small v-if="item.error" class="warning">{{ item.error }}</small>
-              <small v-else>
-                {{ mode === 'replace' ? '仅更换当前日期' : (item.shotDate ? '拍摄于 ' + formatShotDate(item.shotDate) : '未读取到拍摄日期') }}
-                <template v-if="item.targetDate && existingSet.has(item.targetDate)"> · <span class="replace-notice">将替换已有照片</span></template>
-                <template v-else-if="isAlternative(item)"> · 同一天的其他照片</template>
-              </small>
-              <button
-                v-if="mode !== 'replace' && isAlternative(item)"
-                class="choose-photo"
-                type="button"
-                :disabled="busy"
-                @click="chooseRepresentative(index)"
-              >选这张</button>
+          <article v-for="group in groupedItems" :key="group.key" class="date-group">
+            <div class="group-main">
+              <img v-if="group.selected && group.selected.previewUrl" :src="group.selected.previewUrl" alt="" />
+              <div v-else class="image-placeholder">!</div>
+              <div class="group-info">
+                <strong>{{ group.date || (group.selected && group.selected.error ? "无法读取的照片" : "未读取到拍摄日期") }}</strong>
+                <small v-if="group.date && group.items.length > 1">{{ group.items.length }} 张照片 · 默认使用最早拍摄的一张</small>
+                <small v-else-if="group.selected && group.selected.error" class="warning">{{ group.selected.error }}</small>
+                <small v-else>{{ group.selected && group.selected.targetDate ? "将加入 " + group.selected.targetDate : "待安排日期" }}</small>
+                <small v-if="group.selected && group.selected.targetDate && existingSet.has(group.selected.targetDate)" class="replace-notice">将替换这一天已有的照片</small>
+              </div>
+              <button v-if="group.items.length > 1" class="group-toggle" type="button" :disabled="busy" @click="toggleGroup(group.key)">{{ expandedGroups.has(group.key) ? "收起" : "更换代表照片" }}</button>
+              <button v-else class="remove" :disabled="busy" aria-label="从本次导入中删除" @click="removeItem(localItems.indexOf(group.items[0]))">×</button>
             </div>
-            <input
-              class="target-date"
-              type="date"
-              :value="item.targetDate || ''"
-              :disabled="mode === 'replace' || !!item.error || busy"
-              :aria-label="'安排日期'"
-              @change="updateItem(index, 'targetDate', $event.target.value)"
-            />
-            <button class="remove" :disabled="busy" aria-label="从本次导入中删除" title="从本次导入中删除" @click="removeItem(index)">×</button>
+            <div v-if="group.items.length > 1 && expandedGroups.has(group.key)" class="alternatives">
+              <button v-for="item in group.items" :key="item.id" type="button" class="alternative-choice" :class="{ chosen: group.selected && group.selected.id === item.id }" :disabled="busy || !!item.error" @click="chooseRepresentative(localItems.indexOf(item))">
+                <img v-if="item.previewUrl" :src="item.previewUrl" alt="" />
+                <span>{{ group.selected && group.selected.id === item.id ? "当前使用" : "选这张" }}</span>
+              </button>
+            </div>
+            <div v-if="!group.date && group.selected && group.selected.targetDate" class="no-date-row">
+              <label>安排到</label>
+              <input class="target-date" type="date" :value="group.selected.targetDate" :disabled="busy" @change="updateItem(localItems.indexOf(group.selected), 'targetDate', $event.target.value)" />
+            </div>
           </article>
           <p v-if="!localItems.length" class="empty-list">没有待导入的照片了</p>
         </div>
@@ -254,6 +266,19 @@ watch(startDate, () => assignMissingDates())
 .date-control input { width:145px; border:1px solid #ddd; border-radius:7px; padding:6px 8px; font:inherit; color:#333; background:#fff; font-size:12px; }
 .helper { margin:7px 0 0; line-height:1.5; }
 .replacement-notice { margin:7px 0 0; font-size:11px; line-height:1.5; }
+.date-group { border:1px solid #eee; border-radius:10px; padding:8px; }
+.group-main { display:flex; align-items:center; gap:9px; min-height:54px; }
+.group-main > img,.group-main > .image-placeholder { width:46px; height:46px; flex:0 0 46px; object-fit:cover; border-radius:6px; }
+.group-info { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; }
+.group-info strong { font-size:13px; font-weight:600; }
+.group-info small { font-size:10px; color:#888; line-height:1.35; }
+.group-toggle { flex:0 0 auto; border:0; background:transparent; color:#555; padding:7px 2px; font-size:11px; }
+.alternatives { display:flex; gap:8px; overflow-x:auto; padding:10px 0 2px; }
+.alternative-choice { flex:0 0 76px; display:flex; flex-direction:column; align-items:center; gap:5px; border:1px solid #eee; border-radius:8px; padding:5px; background:#fff; color:#777; font-size:10px; }
+.alternative-choice.chosen { border-color:#333; color:#222; }
+.alternative-choice img { width:64px; height:64px; object-fit:cover; border-radius:5px; }
+.no-date-row { display:flex; align-items:center; gap:8px; margin:8px 0 0 55px; font-size:11px; color:#777; }
+
 .batch-list { display:flex; flex-direction:column; gap:8px; min-height:0; max-height:48vh; overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:2px; }
 .batch-item { display:grid; flex:0 0 auto; grid-template-columns:48px minmax(0,1fr) 132px 32px; align-items:center; gap:9px; min-width:0; min-height:66px; box-sizing:border-box; border:1px solid #eee; border-radius:10px; padding:8px; }
 .batch-item.invalid { border-color:#e6b49d; background:#fffaf7; }
