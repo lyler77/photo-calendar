@@ -149,7 +149,7 @@ h3 {
   flex: 1;
   min-width: 90px;
   border: 2px solid transparent;
-  background: #fafafa;
+  background: #f6f1e9;
   border-radius: 10px;
   padding: 8px;
   display: flex;
@@ -165,7 +165,7 @@ h3 {
   width: 100%;
   height: 40px;
   border-radius: 6px;
-  border: 1px solid #eee;
+  border: 1px solid var(--line);
 }
 .label {
   font-size: 12px;
@@ -223,7 +223,7 @@ h3 {
   padding: 14px;
   border: none;
   border-radius: 10px;
-  background: #222;
+  background: var(--ink);
   color: #fff;
   font-size: 15px;
   cursor: pointer;
