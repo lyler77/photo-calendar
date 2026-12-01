@@ -13,6 +13,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'confirm', 'update:items'])
 
 const localItems = ref([])
+const replaceSelectedId = ref('')
 const startDate = ref('')
 
 watch(
@@ -27,6 +28,7 @@ watch(
       manualDate: props.mode === 'replace'
     }))
     startDate.value = props.anchorDate || props.initialDate || todayKey()
+    replaceSelectedId.value = localItems.value.find(item => !item.error)?.id || ''
     if (props.mode === 'replace') emitItems()
     else assignMissingDates()
   },
@@ -146,11 +148,14 @@ function formatShotDate(value) {
   return year + '-' + String(month).padStart(2, '0') + '-' + String(day).padStart(2, '0')
 }
 function confirm() {
-  if (invalidCount.value || props.busy || !readyCount.value) return
-  emit('confirm', localItems.value.filter(item => item.targetDate).map(item => ({
-    ...item,
-    replaceExisting: existingSet.value.has(item.targetDate)
-  })))
+  if (props.busy) return
+  if (props.mode === 'replace') {
+    const item = localItems.value.find(item => item.id === replaceSelectedId.value && !item.error)
+    if (item) emit('confirm', [{ ...item, targetDate: props.anchorDate || props.initialDate, replaceExisting: true }])
+    return
+  }
+  if (invalidCount.value || !readyCount.value) return
+  emit('confirm', localItems.value.filter(item => item.targetDate).map(item => ({ ...item, replaceExisting: existingSet.value.has(item.targetDate) })))
 }
 watch(startDate, () => assignMissingDates())
 </script>
