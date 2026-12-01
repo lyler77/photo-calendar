@@ -1,4 +1,17 @@
 * { box-sizing: border-box; }
+
+:root {
+  --paper: #f5f0e7;
+  --paper-white: #fffcf6;
+  --ink: #343342;
+  --ink-soft: #666372;
+  --lavender: #b7a2d1;
+  --terracotta: #c97858;
+  --plant: #a7b5a0;
+  --line: rgba(76, 66, 76, .14);
+  --muted: #918b91;
+  --danger: #b75a3b;
+}
 html, body {
   scrollbar-width: none;
 }
@@ -9,7 +22,9 @@ html::-webkit-scrollbar, body::-webkit-scrollbar {
 }
 body {
   margin: 0;
-  background: #fafafa;
+  background-color: var(--paper, #f5f0e7);
+  background-image: radial-gradient(rgba(76, 66, 76, .035) .55px, transparent .55px);
+  background-size: 8px 8px;
   -webkit-font-smoothing: antialiased;
 }
 
