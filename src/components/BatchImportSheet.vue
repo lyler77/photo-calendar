@@ -56,7 +56,9 @@ function assignMissingDates() {
       item.targetDate = ''
       continue
     }
-    if (item.shotDate && !item.manualDate) item.targetDate = item.shotDate
+    if (item.shotDate && !item.manualDate) {
+      item.targetDate = item.isRepresentative === false ? '' : item.shotDate
+    }
     if (item.targetDate) reserved.add(item.targetDate)
   }
 
