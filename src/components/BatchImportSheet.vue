@@ -269,7 +269,7 @@ watch(startDate, () => assignMissingDates())
 
 <style scoped>
 .batch-mask { position:fixed; inset:0; z-index:180; background:rgba(0,0,0,.48); display:flex; align-items:flex-end; justify-content:center; }
-.batch-sheet { width:100%; max-width:620px; max-height:92vh; overflow:auto; background:#fff; color:#222; border-radius:16px 16px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); box-sizing:border-box; }
+.batch-sheet { width:100%; max-width:620px; max-height:92vh; overflow:auto; background:var(--paper-white); color:var(--ink); border-radius:16px 16px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); box-sizing:border-box; }
 .batch-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 .batch-header h2 { font-size:18px; margin:0; font-weight:600; }
 .close { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; box-sizing:border-box; padding:0; margin:0; border:0; -webkit-appearance:none; appearance:none; background:#f3f3f3; border-radius:50%; font-family:Arial,sans-serif; font-size:21px; font-weight:400; line-height:1; color:#555; text-align:center; }
@@ -290,7 +290,7 @@ watch(startDate, () => assignMissingDates())
 .replace-choice.chosen { border:2px solid #333; padding:6px; color:#222; background:#fafafa; }
 .replace-choice img,.replace-choice .image-placeholder { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; }
 .replace-choice small { font-size:9px; }
-.date-group { border:1px solid #eee; border-radius:10px; padding:8px; }
+.date-group { border:1px solid var(--line); border-radius:10px; padding:8px; }
 .group-main { display:flex; align-items:center; gap:9px; min-height:48px; }
 .group-main > img,.group-main > .image-placeholder { width:44px; height:44px; flex:0 0 44px; object-fit:cover; border-radius:6px; }
 .group-info { display:flex; flex:1; flex-direction:column; gap:3px; min-width:0; }
@@ -319,7 +319,7 @@ watch(startDate, () => assignMissingDates())
 .batch-actions { display:flex; gap:10px; margin-top:14px; }
 .batch-actions button { border:0; border-radius:10px; padding:13px; font-size:14px; }
 .batch-actions .secondary { flex:1; background:#f2f2f2; color:#333; }
-.batch-actions .primary { flex:2; background:#222; color:#fff; }
+.batch-actions .primary { flex:2; background:var(--ink); color:#fff; }
 .batch-actions button:disabled { opacity:.4; }
 @media (max-width:620px) {
   .batch-sheet { padding-left:14px; padding-right:14px; }
