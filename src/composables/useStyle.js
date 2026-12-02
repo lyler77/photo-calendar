@@ -3,7 +3,7 @@ import { compressImage } from './useImage'
 
 export const TEMPLATES = {
   'minimal-white': {
-    name: '清简刊物',
+    name: '清刊',
     backgroundColor: '#f7f7f5',
     cellBorderColor: '#dededb',
     cellBackgroundColor: '#ffffff',
@@ -12,7 +12,7 @@ export const TEMPLATES = {
     titleFont: 'editorial'
   },
   'paper-lavender': {
-    name: '紫调手帐',
+    name: '手帐',
     backgroundColor: '#efebf7',
     cellBorderColor: '#ddd5e9',
     cellBackgroundColor: '#fbf9fd',
@@ -21,7 +21,7 @@ export const TEMPLATES = {
     titleFont: 'paper'
   },
   'graphic-blue': {
-    name: '几何设计',
+    name: '几何',
     backgroundColor: '#eaf0f2',
     cellBorderColor: '#d3dfe3',
     cellBackgroundColor: '#f8fafb',
@@ -30,7 +30,7 @@ export const TEMPLATES = {
     titleFont: 'graphic'
   },
   'archive-rose': {
-    name: '影像档案',
+    name: '影像',
     backgroundColor: '#f1edf1',
     cellBorderColor: '#ded4dd',
     cellBackgroundColor: '#faf8fa',
