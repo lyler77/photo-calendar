@@ -110,7 +110,8 @@ export async function renderYear({
   const padTop = 140
   const padX = 40
   const cardW = (W - padX * 2 - gap * (cols - 1)) / cols
-  const cardH = (H - padTop - 40 - gap * (rows - 1)) / rows
+  // 底部预留落款区域，避免 slogan 压到最后一排月份
+  const cardH = (H - padTop - 110 - gap * (rows - 1)) / rows
 
   for (let m = 1; m <= 12; m++) {
     const col = (m - 1) % cols
