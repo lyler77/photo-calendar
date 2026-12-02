@@ -486,7 +486,7 @@ function showPrivacy() {
     </section>
   </div>
 
-  <main class="app" :class="'theme-' + style.templateId">
+  <main class="app">
     <header class="header">
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goPrev">‹</button>
       <button class="title-wrap" type="button" @click="openMonthPicker">
@@ -512,7 +512,6 @@ function showPrivacy() {
       :photos="photos"
       :filter-css="currentFilterCss"
       :border-color="currentTemplate.cellBorderColor"
-      :cell-background-color="currentTemplate.cellBackgroundColor"
       :text-color="currentTemplate.textColor"
       :week-label-color="themeSubColor"
       :has-bg-image="hasBgImage"
@@ -616,40 +615,6 @@ function showPrivacy() {
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
 .title-wrap { -webkit-appearance:none; appearance:none; color:inherit; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; min-width:0; min-height:40px; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .title { font-size:18px; line-height:1.35; font-weight:600; pointer-events:none; }
-/* 四套主题使用不同的照片边界与版式细节，不改变日期网格结构。 */
-.theme-minimal-white :deep(.cell.day) {
-  border-radius: 0;
-  box-shadow: none;
-}
-.theme-paper-lavender :deep(.cell.day) {
-  border-radius: 3px;
-  box-shadow: 2px 3px 0 rgba(91, 73, 120, .16);
-}
-.theme-paper-lavender .nav-btn,
-.theme-paper-lavender .batch-import-btn {
-  border-radius: 4px;
-  border-color: rgba(105, 84, 137, .24);
-}
-.theme-graphic-blue :deep(.cell.day) {
-  border-radius: 0;
-  box-shadow: inset 0 0 0 1px rgba(48, 76, 89, .12);
-}
-.theme-graphic-blue .nav-btn,
-.theme-graphic-blue .batch-import-btn {
-  border-radius: 2px;
-}
-.theme-graphic-blue .title {
-  font-weight: 700;
-  letter-spacing: .08em;
-}
-.theme-archive-rose :deep(.cell.day) {
-  border-radius: 0;
-  border-width: 3px;
-  box-shadow: 0 0 0 1px rgba(103, 79, 101, .18);
-}
-.theme-archive-rose .title {
-  letter-spacing: .08em;
-}
 .month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
 .month-picker-panel { width:min(100%,360px); padding:18px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .month-picker-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
