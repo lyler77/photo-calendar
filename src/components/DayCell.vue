@@ -5,7 +5,8 @@ const props = defineProps({
   cell: { type: Object, required: true },
   photo: { type: Object, default: null },
   filterCss: { type: String, default: 'none' },
-  borderColor: { type: String, default: '#eeeeee' },\n  cellBackgroundColor: { type: String, default: '#ffffff' },
+  borderColor: { type: String, default: '#eeeeee' },
+  cellBackgroundColor: { type: String, default: '#ffffff' },
   textColor: { type: String, default: '#333333' },
   hasBgImage: { type: Boolean, default: false }
 })
