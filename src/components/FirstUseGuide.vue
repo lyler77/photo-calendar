@@ -61,7 +61,7 @@ defineEmits(['start', 'close'])
 </template>
 
 <style scoped>
-.guide-mask { position:fixed; inset:0; z-index:190; display:flex; align-items:flex-end; justify-content:center; padding:0; box-sizing:border-box; background:rgba(0,0,0,.42); }
+.guide-mask { position:fixed; inset:0; z-index:190; display:flex; align-items:flex-end; justify-content:center; padding:0; box-sizing:border-box; background:rgba(0,0,0,.45); }
 .guide-sheet { position:relative; width:100%; max-width:560px; max-height:88vh; overflow:auto; box-sizing:border-box; background:var(--guide-bg); color:var(--guide-text); border-radius:16px 16px 0 0; padding:8px 18px calc(18px + env(safe-area-inset-bottom)); }
 .handle { width:36px; height:4px; background:var(--guide-muted); opacity:.45; border-radius:2px; margin:6px auto 14px; }
 .guide-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
