@@ -490,7 +490,7 @@ function showPrivacy() {
     <header class="header">
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goPrev">‹</button>
       <button class="title-wrap" type="button" @click="openMonthPicker">
-        <span class="title" :class="'title-' + currentTemplate.titleFont" :style="{ color: themeTextColor }">{{ year }} 年 {{ month }} 月</span>
+        <span class="title" :style="{ color: themeTextColor }">{{ year }} 年 {{ month }} 月</span>
       </button>
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goNext">›</button>
     </header>
@@ -610,19 +610,46 @@ function showPrivacy() {
 .storage-error-panel button { width:100%; padding:12px; border:0; border-radius:9px; background:#222; color:#fff; font:inherit; }
 .bg-layer { position:fixed; inset:0; background-size:cover; background-position:center; z-index:-2; }
 .bg-overlay { position:fixed; inset:0; z-index:-1; }
-.app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif; color:#222; min-height:100vh; }
+.app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,'PingFang SC',sans-serif; color:#222; min-height:100vh; }
 .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
 .title-wrap { -webkit-appearance:none; appearance:none; color:inherit; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; min-width:0; min-height:40px; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
-.title { font-size:19px; line-height:1.35; font-weight:600; pointer-events:none; letter-spacing:.01em; }
-.title-editorial { font-family: "Songti SC", "Noto Serif CJK SC", "STSong", serif; font-weight:500; letter-spacing:.035em; }
-.title-paper { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size:19px; font-weight:500; letter-spacing:.06em; }
-.title-graphic { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-weight:700; letter-spacing:.08em; }
-.title-archive { font-family: "Songti SC", "Noto Serif CJK SC", "STSong", serif; font-weight:600; font-style:normal; letter-spacing:.08em; }
-.theme-paper-lavender .nav-btn, .theme-paper-lavender .batch-import-btn { border-color:rgba(105,84,137,.2); }
-.theme-graphic-blue .nav-btn, .theme-graphic-blue .batch-import-btn { border-radius:5px; }
-.theme-archive-rose .nav-btn, .theme-archive-rose .batch-import-btn { border-radius:3px; }
+.title { font-size:18px; line-height:1.35; font-weight:600; pointer-events:none; }
+/* 四套主题使用不同的照片边界与版式细节，不改变日期网格结构。 */
+.theme-minimal-white :deep(.cell.day) {
+  border-radius: 0;
+  box-shadow: none;
+}
+.theme-paper-lavender :deep(.cell.day) {
+  border-radius: 3px;
+  box-shadow: 2px 3px 0 rgba(91, 73, 120, .16);
+}
+.theme-paper-lavender .nav-btn,
+.theme-paper-lavender .batch-import-btn {
+  border-radius: 4px;
+  border-color: rgba(105, 84, 137, .24);
+}
+.theme-graphic-blue :deep(.cell.day) {
+  border-radius: 0;
+  box-shadow: inset 0 0 0 1px rgba(48, 76, 89, .12);
+}
+.theme-graphic-blue .nav-btn,
+.theme-graphic-blue .batch-import-btn {
+  border-radius: 2px;
+}
+.theme-graphic-blue .title {
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.theme-archive-rose :deep(.cell.day) {
+  border-radius: 0;
+  border-width: 3px;
+  box-shadow: 0 0 0 1px rgba(103, 79, 101, .18);
+}
+.theme-archive-rose .title {
+  letter-spacing: .08em;
+}
 .month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
 .month-picker-panel { width:min(100%,360px); padding:18px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .month-picker-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
