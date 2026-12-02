@@ -18,7 +18,6 @@ export async function renderMonth({
   canvas.height = H * SCALE
   const ctx = canvas.getContext('2d')
   ctx.scale(SCALE, SCALE)
-  await waitForFonts()
 
   await drawBackground(ctx, style, template, W, H)
 
@@ -28,7 +27,7 @@ export async function renderMonth({
 
   // 1. 标题位置固定下调一点
   ctx.fillStyle = textColor
-  ctx.font = canvasFont(template.titleFont, 56, 600)
+  ctx.font = '600 56px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(`${year} 年 ${month} 月`, W / 2, 150)
@@ -47,7 +46,7 @@ export async function renderMonth({
   const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
 
   ctx.fillStyle = subTextColor
-  ctx.font = canvasFont('body', 28, 500)
+  ctx.font = '28px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   weekLabels.forEach((w, i) => {
@@ -72,7 +71,7 @@ export async function renderMonth({
 
   // 3. 底部落款永远固定在底部
   ctx.fillStyle = subTextColor
-  ctx.font = canvasFont('body', 24, 500)
+  ctx.font = '24px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText('照片月历', W / 2, H - 60)
@@ -98,14 +97,13 @@ export async function renderYear({
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
-  await waitForFonts()
 
   await drawBackground(ctx, style, template, W, H)
   const hasBg = !!style.backgroundImageBlob
   const textColor = hasBg ? '#ffffff' : template.textColor
 
   ctx.fillStyle = textColor
-  ctx.font = canvasFont(template.titleFont, 72, 600)
+  ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(`${year} 年 照片月历`, W / 2, 80)
@@ -129,7 +127,7 @@ export async function renderYear({
     ctx.fillRect(x, y, cardW, cardH)
 
     ctx.fillStyle = textColor
-    ctx.font = canvasFont(template.titleFont, 32, 600)
+    ctx.font = '600 32px -apple-system, "PingFang SC", sans-serif'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     ctx.fillText(`${m} 月`, x + cardW / 2, y + 16)
@@ -159,19 +157,6 @@ export async function renderYear({
   return { blob, width: W, height: H }
 }
 
-
-// Canvas 导出不会继承网页 CSS 字体，必须按当前主题显式指定中文字体栈。
-function canvasFont(fontStyle, size, weight = 500) {
-  const sans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
-  const serif = '"Songti SC", "Noto Serif CJK SC", "STSong", serif'
-  const stacks = { editorial: serif, paper: sans, graphic: sans, archive: serif, body: sans }
-  const themeWeight = fontStyle === 'graphic' ? 700 : (fontStyle === 'editorial' || fontStyle === 'paper' ? Math.min(weight, 500) : weight)
-  return `${themeWeight} ${size}px ${stacks[fontStyle] || serif}`
-}
-
-async function waitForFonts() {
-  if (document.fonts?.ready) await document.fonts.ready
-}
 
 // --- 辅助绘制方法 ---
 
@@ -257,7 +242,7 @@ async function drawMonthGrid(ctx, {
 
     // 画日期数字
     if (!isYearView) {
-      ctx.font = canvasFont('body', 20, 500)
+      ctx.font = '20px -apple-system, "PingFang SC", sans-serif'
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
       if (hasPhoto) {
