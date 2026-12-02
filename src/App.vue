@@ -620,9 +620,9 @@ function showPrivacy() {
 .title-paper { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size:20px; font-weight:500; letter-spacing:.015em; }
 .title-graphic { font-family: "Avenir Next", "Helvetica Neue", sans-serif; font-weight:750; letter-spacing:.035em; }
 .title-archive { font-family: "Baskerville", "Songti SC", STSong, serif; font-weight:500; font-style:italic; letter-spacing:.015em; }
-.theme-paper .nav-btn, .theme-paper .batch-import-btn { border-color:rgba(105,84,137,.2); }
-.theme-graphic .nav-btn, .theme-graphic .batch-import-btn { border-radius:5px; }
-.theme-archive .nav-btn, .theme-archive .batch-import-btn { border-radius:3px; }
+.theme-paper-lavender .nav-btn, .theme-paper-lavender .batch-import-btn { border-color:rgba(105,84,137,.2); }
+.theme-graphic-blue .nav-btn, .theme-graphic-blue .batch-import-btn { border-radius:5px; }
+.theme-archive-rose .nav-btn, .theme-archive-rose .batch-import-btn { border-radius:3px; }
 .month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
 .month-picker-panel { width:min(100%,360px); padding:18px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .month-picker-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
