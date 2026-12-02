@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { TEMPLATES, TEMPLATE_COLORS, FILTERS } from '../composables/useStyle'
+import { TEMPLATES, TEMPLATE_COLORS, FILTERS, SELECTABLE_TEMPLATES } from '../composables/useStyle'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -8,7 +8,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'close'])
 
-const templates = Object.entries(TEMPLATES).map(([id, t]) => ({ id, ...t }))
+const templates = SELECTABLE_TEMPLATES.map(id => ({ id, ...TEMPLATES[id] }))
 const filters = Object.entries(FILTERS).map(([id, f]) => ({ id, ...f }))
 const colors = computed(() => TEMPLATE_COLORS[props.style.templateId] || [])
 
@@ -32,8 +32,8 @@ function onOpacityChange(e) {
         <div class="handle" />
 
         <section>
-          <h3>模板</h3>
-          <div class="row">
+          <h3>颜色主题</h3>
+          <div class="row theme-grid">
             <button
               v-for="t in templates"
               :key="t.id"
@@ -108,7 +108,7 @@ function onOpacityChange(e) {
 .mask {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(0, 0, 0, 0.45);
   z-index: 100;
   display: flex;
   align-items: flex-end;
@@ -145,9 +145,13 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
 }
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .template-card {
-  flex: 1;
-  min-width: 90px;
+  width: 100%;
+  min-width: 0;
   border: 2px solid transparent;
   background: #fafafa;
   border-radius: 10px;

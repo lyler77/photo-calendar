@@ -21,6 +21,7 @@ const year = ref(now.getFullYear())
 const month = ref(now.getMonth() + 1)
 
 const batchFileInput = ref(null)
+const batchMode = ref('batch')
 const batchVisible = ref(false)
 const batchBusy = ref(false)
 const batchItems = ref([])
@@ -150,13 +151,15 @@ function onSnackbarAction() {
   if (s?.onAction) s.onAction()
 }
 
-function openPicker(dateKey) {
+function openPicker(dateKey, mode = 'batch') {
+  batchMode.value = mode
   batchAnchorDate.value = dateKey
   batchInitialDate.value = dateKey
   batchFileInput.value?.click()
 }
 
 function openBatchPicker() {
+  batchMode.value = 'batch'
   const firstDay = year.value + '-' + String(month.value).padStart(2, '0') + '-01'
   batchAnchorDate.value = firstDay
   batchInitialDate.value = firstDay
@@ -201,15 +204,16 @@ async function onBatchFileChange(event) {
       }
       const bitmap = await loadBitmap(file)
       if (bitmap?.close) bitmap.close()
-      const shotDate = await readShotTime(file)
+      const shotDate = batchMode.value === 'replace' ? null : await readShotTime(file)
       return {
         id,
         file,
         name,
         previewUrl: URL.createObjectURL(file),
         shotDate: shotDate ? formatDateKey(shotDate.getFullYear(), shotDate.getMonth() + 1, shotDate.getDate()) : '',
-        targetDate: '',
-        manualDate: false,
+        shotTime: shotDate ? shotDate.getTime() : null,
+        targetDate: batchMode.value === 'replace' ? batchAnchorDate.value : '',
+        manualDate: batchMode.value === 'replace',
         error: ''
       }
     } catch (error) {
@@ -219,12 +223,25 @@ async function onBatchFileChange(event) {
         name,
         previewUrl: '',
         shotDate: '',
-        targetDate: '',
-        manualDate: false,
+        targetDate: batchMode.value === 'replace' ? batchAnchorDate.value : '',
+        manualDate: batchMode.value === 'replace',
         error: '格式暂不支持或图片已损坏，请移除后换用 JPG、PNG 或 WebP'
       }
     }
   })
+
+  // 同一天有多张照片时，默认选拍摄时间最早的一张作为当天代表照片。
+  const firstByDate = new Map()
+  for (const item of results) {
+    if (!item.shotDate || item.error) continue
+    const current = firstByDate.get(item.shotDate)
+    if (!current || (item.shotTime ?? Infinity) < (current.shotTime ?? Infinity)) {
+      firstByDate.set(item.shotDate, item)
+    }
+  }
+  for (const item of results) {
+    item.isRepresentative = !item.shotDate || firstByDate.get(item.shotDate) === item
+  }
 
   batchItems.value = results
   batchVisible.value = true
@@ -317,7 +334,7 @@ function onCellClick(dateKey) {
 function onReplace() {
   const key = selectedDateKey.value
   selectedDateKey.value = ''
-  if (key) openPicker(key)
+  if (key) openPicker(key, 'replace')
 }
 function onView() {
   viewingUrl.value = photos[selectedDateKey.value]?.url || ''
@@ -505,7 +522,7 @@ function showPrivacy() {
       <button class="batch-import-btn" @click="openBatchPicker">添加照片</button>
       <button class="help-link" :style="{ color: themeSubColor }" @click="guideVisible = true">使用说明</button>
     </div>
-    <input ref="batchFileInput" type="file" accept="image/*" multiple hidden @change="onBatchFileChange" />
+    <input ref="batchFileInput" type="file" accept="image/*" :multiple="true" hidden @change="onBatchFileChange" />
 
     <p class="footer-note" :style="{ color: themeSubColor }">
       作品仅保存在本机浏览器，<span style="text-decoration:underline;cursor:pointer" @click="showPrivacy">隐私说明</span>
@@ -534,6 +551,7 @@ function showPrivacy() {
       :initial-date="batchInitialDate"
       :anchor-date="batchAnchorDate"
       :busy="batchBusy"
+      :mode="batchMode"
       @update:items="updateBatchItems"
       @confirm="confirmBatchImport"
       @close="closeBatch"
@@ -597,7 +615,7 @@ function showPrivacy() {
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
 .title-wrap { -webkit-appearance:none; appearance:none; color:inherit; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; min-width:0; min-height:40px; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .title { font-size:18px; line-height:1.35; font-weight:600; pointer-events:none; }
-.month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
+.month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.45); }
 .month-picker-panel { width:min(100%,360px); padding:18px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .month-picker-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .month-picker-panel header button { border:0; background:transparent; color:#555; padding:8px 4px; font:inherit; font-size:14px; }

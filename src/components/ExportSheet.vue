@@ -52,7 +52,7 @@ defineEmits(['close', 'save', 'copy', 'change-type'])
 </template>
 
 <style scoped>
-.mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); z-index: 150; display: flex; align-items: flex-end; justify-content: center; }
+.mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 150; display: flex; align-items: flex-end; justify-content: center; }
 .sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 16px 16px 0 0; padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; }
 .handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; margin: 6px auto 10px; }
 .tabs { display: flex; gap: 8px; margin-bottom: 14px; background: #f2f2f2; padding: 4px; border-radius: 10px; }
