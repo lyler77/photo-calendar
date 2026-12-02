@@ -26,6 +26,7 @@ video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:
 <canvas id="stage" width="1080" height="1440"></canvas>
 <div class="actions"><button id="record">录制并导出测试视频</button><button id="reset" type="button">重置画面</button></div>
 <div id="status">正在检测浏览器能力…</div>
+<div id="diagnostics" class="meta" style="margin-top:10px;padding:10px;background:#f2f0e9;border-radius:10px;white-space:pre-wrap">诊断信息加载中…</div>
 <video id="result" controls playsinline hidden></video>
 <div class="actions"><button id="share" type="button" hidden>分享 / 存储到相册</button><a id="download" class="download" hidden>下载测试视频</a></div>
 </section>
@@ -74,17 +75,28 @@ function getSupportedMime(){
   for(const mime of candidates){try{if(MediaRecorder.isTypeSupported(mime))return {mime,reason:''}}catch(e){}}
   return {mime:'',reason:'浏览器未报告支持候选视频格式'};
 }
-function detect(){
+const diagnosticsEl=document.querySelector('#diagnostics');
+let shareClickCount=0;
+function refreshDiagnostics(extra=''){
   const support=getSupportedMime();
-  const lines=[
+  diagnosticsEl.textContent=[
+    '页面地址协议：'+location.protocol,
+    '安全上下文：'+(window.isSecureContext?'是':'否'),
     'MediaRecorder：'+(window.MediaRecorder?'可用':'不可用'),
     'Canvas captureStream：'+(canvas.captureStream?'可用':'不可用'),
-    '候选格式：'+(support.mime||support.reason),
-    'WebCodecs VideoEncoder：'+(window.VideoEncoder?'可用':'不可用'),
-    '安全上下文 HTTPS：'+(window.isSecureContext?'是':'否')
-  ];
-  statusEl.textContent=lines.join('\n');
+    '候选录制格式：'+(support.mime||support.reason),
+    'navigator.share：'+(typeof navigator.share),
+    'navigator.canShare：'+(typeof navigator.canShare),
+    '分享按钮点击次数：'+shareClickCount,
+    extra
+  ].filter(Boolean).join('\\n');
 }
+function detect(){
+  refreshDiagnostics();
+  statusEl.textContent='浏览器能力检测完成。请先录制视频，再点击分享按钮。';
+}
+window.addEventListener('error',event=>refreshDiagnostics('页面脚本错误：'+(event.message||'未知错误')));
+window.addEventListener('unhandledrejection',event=>refreshDiagnostics('未处理异步错误：'+String(event.reason)));
 detect();
 resetBtn.addEventListener('click',()=>{draw();video.hidden=true;download.hidden=true;shareBtn.hidden=true;statusEl.textContent='画面已重置。\n'+getSupportedMime().mime});
 recordBtn.addEventListener('click',async()=>{
@@ -133,34 +145,47 @@ recordBtn.addEventListener('click',async()=>{
   }finally{recordBtn.disabled=false}
 });
 shareBtn.addEventListener('click',()=>{
-  if(!outputBlob){statusEl.textContent='请先生成测试视频。';return}
-  statusEl.textContent='正在检查系统分享能力…';
+  shareClickCount++;
+  statusEl.textContent='分享按钮点击事件已触发。正在检查系统分享能力…';
+  refreshDiagnostics('最近一次操作：点击分享按钮');
+  if(!outputBlob){statusEl.textContent='请先生成测试视频。';refreshDiagnostics('错误：当前没有生成视频 Blob');return}
   if(!window.isSecureContext){
-    statusEl.textContent='当前页面不是安全上下文（HTTP）。iPhone Safari 的文件分享需要 HTTPS，请使用 HTTPS 测试地址。';
+    statusEl.textContent='当前页面不是安全上下文。此环境可能限制文件分享 API。';
+    refreshDiagnostics('分享检查结果：页面不是安全上下文');
     return;
   }
   if(!navigator.share||!navigator.canShare){
-    statusEl.textContent='当前 Safari 未提供文件分享 API。请确认使用 iPhone Safari，并在 HTTPS 页面中测试。';
+    statusEl.textContent='当前浏览器未提供完整的文件分享 API。';
+    refreshDiagnostics('分享检查结果：navigator.share 或 navigator.canShare 缺失');
     return;
   }
   try{
     const ext=outputBlob.type.includes('mp4')?'mp4':outputBlob.type.includes('webm')?'webm':'bin';
     const file=new File([outputBlob],'dynamic-calendar-test.'+ext,{type:outputBlob.type||'application/octet-stream'});
     if(!navigator.canShare({files:[file]})){
-      statusEl.textContent='Safari 不支持分享当前视频文件类型（'+file.type+'）。请记录 MIME 类型并保留下载测试。';
+      statusEl.textContent='浏览器不支持分享当前视频文件类型。';
+      refreshDiagnostics('分享检查结果：canShare(files) 返回 false；文件 MIME：'+file.type);
       return;
+    }
+    refreshDiagnostics('分享检查结果：文件类型可分享；MIME：'+file.type);
+    if(false){
     }
     // Call share synchronously during the button's user gesture.
     const sharePromise=navigator.share({files:[file],title:'动态月历测试视频'});
     statusEl.textContent='已请求打开系统分享面板…';
     sharePromise.then(()=>{
       statusEl.textContent='系统分享流程已完成。请确认是否出现「存储视频」，并检查照片 App。';
+      refreshDiagnostics('navigator.share：已完成');
     }).catch(error=>{
+      const detail='分享 API 返回：'+(error&&error.name?error.name+'：':'')+(error&&error.message?error.message:String(error));
       if(error&&error.name==='AbortError')statusEl.textContent='分享面板已关闭，未完成保存。';
-      else statusEl.textContent='分享失败：'+(error&&error.name?error.name+'：':'')+(error&&error.message?error.message:String(error));
+      else statusEl.textContent='分享失败：'+detail;
+      refreshDiagnostics(detail);
     });
   }catch(error){
-    statusEl.textContent='分享失败：'+(error&&error.name?error.name+'：':'')+(error&&error.message?error.message:String(error));
+    const detail='分享调用异常：'+(error&&error.name?error.name+'：':'')+(error&&error.message?error.message:String(error));
+    statusEl.textContent='分享失败：'+detail;
+    refreshDiagnostics(detail);
   }
 });
 video.addEventListener('loadedmetadata',()=>{if(video.duration&&isFinite(video.duration))statusEl.textContent=statusEl.textContent.replace(/视频时长：.*秒/,'视频时长：'+video.duration.toFixed(1)+' 秒')});
