@@ -6,7 +6,6 @@ const props = defineProps({
   photo: { type: Object, default: null },
   filterCss: { type: String, default: 'none' },
   borderColor: { type: String, default: '#eeeeee' },
-  cellBackgroundColor: { type: String, default: '#ffffff' },
   textColor: { type: String, default: '#333333' },
   hasBgImage: { type: Boolean, default: false }
 })
@@ -26,7 +25,7 @@ const customStyle = computed(() => {
     }
   }
   if (props.cell.isToday) return {} // 无背景图时由 today class 保留红色边框
-  return { borderColor: props.borderColor, backgroundColor: props.cellBackgroundColor }
+  return { borderColor: props.borderColor, backgroundColor: '#ffffff' }
 })
 
 const textStyle = computed(() => {
