@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { TEMPLATES, TEMPLATE_COLORS, FILTERS, SELECTABLE_TEMPLATES } from '../composables/useStyle'
+import { TEMPLATES, TEMPLATE_COLORS, FILTERS } from '../composables/useStyle'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -8,7 +8,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'close'])
 
-const templates = SELECTABLE_TEMPLATES.map(id => ({ id, ...TEMPLATES[id] }))
+const templates = Object.entries(TEMPLATES).map(([id, t]) => ({ id, ...t }))
 const filters = Object.entries(FILTERS).map(([id, f]) => ({ id, ...f }))
 const colors = computed(() => TEMPLATE_COLORS[props.style.templateId] || [])
 
@@ -32,8 +32,8 @@ function onOpacityChange(e) {
         <div class="handle" />
 
         <section>
-          <h3>视觉样式</h3>
-          <div class="template-grid" role="list" aria-label="选择视觉主题">
+          <h3>模板</h3>
+          <div class="row">
             <button
               v-for="t in templates"
               :key="t.id"
@@ -41,7 +41,7 @@ function onOpacityChange(e) {
               :class="{ active: style.templateId === t.id }"
               @click="$emit('apply-template', t.id)"
             >
-              <span class="swatch" :style="{ backgroundColor: t.backgroundColor, borderColor: t.cellBorderColor }"><i :style="{ backgroundColor: t.textColor }"></i><i :style="{ backgroundColor: t.cellBorderColor }"></i></span>
+              <span class="swatch" :style="{ backgroundColor: t.backgroundColor, borderColor: t.cellBorderColor }" />
               <span class="label">{{ t.name }}</span>
             </button>
           </div>
@@ -146,7 +146,8 @@ h3 {
   align-items: center;
 }
 .template-card {
-  min-width: 0;
+  flex: 1;
+  min-width: 90px;
   border: 2px solid transparent;
   background: #fafafa;
   border-radius: 10px;
@@ -157,28 +158,8 @@ h3 {
   gap: 6px;
   cursor: pointer;
 }
-.template-grid {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding: 2px 2px 8px;
-  margin: 0 -2px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  scroll-snap-type: x proximity;
-}
-.template-grid::-webkit-scrollbar { display: none; }
-.template-card {
-  flex: 0 0 104px;
-  width: 104px;
-  min-width: 104px;
-  box-sizing: border-box;
-  scroll-snap-align: start;
-}
 .template-card.active {
-  border-color: #74618f;
+  border-color: #ff6b6b;
 }
 .swatch {
   width: 100%;
@@ -186,8 +167,6 @@ h3 {
   border-radius: 6px;
   border: 1px solid #eee;
 }
-.swatch { display:flex; align-items:flex-end; gap:4px; padding:6px; }
-.swatch i { display:block; width:18px; height:18px; border-radius:50%; opacity:.85; }
 .label {
   font-size: 12px;
   color: #333;
