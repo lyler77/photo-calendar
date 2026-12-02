@@ -47,6 +47,7 @@ const exportPreviewUrl = ref('')
 const exportType = ref('month')
 
 const snackbar = ref(null)
+const privacyVisible = ref(false)
 let snackbarTimer = null
 
 const {
@@ -498,7 +499,7 @@ async function copyCaption() {
 }
 
 function showPrivacy() {
-  alert('照片和月历作品只保存在你当前使用的手机或电脑浏览器中，不会上传到服务器。为了解产品使用情况，页面会通过 Umami（数据存储区域：美国）统计访问量及必要的操作事件，例如月份切换、照片导入数量和导出类型；不会发送照片内容、文件名或拍摄日期。清理浏览器数据或更换设备可能导致作品丢失，建议及时导出保存。')
+  privacyVisible.value = true
 }
 </script>
 
@@ -562,6 +563,35 @@ function showPrivacy() {
     <p class="footer-note" :style="{ color: themeSubColor }">
       作品仅保存在本机浏览器，<span style="text-decoration:underline;cursor:pointer" @click="showPrivacy">隐私说明</span>
     </p>
+
+    <div v-if="privacyVisible" class="privacy-mask" @click.self="privacyVisible = false">
+      <section class="privacy-panel" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+        <header class="privacy-header">
+          <div>
+            <span class="privacy-eyebrow">ABOUT YOUR DATA</span>
+            <h2 id="privacy-title">隐私说明</h2>
+          </div>
+          <button class="privacy-close" type="button" aria-label="关闭隐私说明" @click="privacyVisible = false">×</button>
+        </header>
+
+        <div class="privacy-content">
+          <section class="privacy-section">
+            <h3>照片与作品</h3>
+            <p>你添加的照片和制作的月历仅保存在当前设备的浏览器中，不会上传到我们的服务器。</p>
+          </section>
+          <section class="privacy-section">
+            <h3>使用情况统计</h3>
+            <p>我们会统计页面访问量及部分操作情况，例如月份切换、照片导入数量和导出类型，用于了解产品的使用情况、持续改进体验。</p>
+            <p>统计信息不包含你的照片内容、文件名或拍摄日期。</p>
+          </section>
+          <section class="privacy-note">
+            <p>请注意：清理浏览器数据或更换设备，可能导致已保存的作品丢失。建议及时导出并妥善保存。</p>
+          </section>
+        </div>
+
+        <button class="privacy-done" type="button" @click="privacyVisible = false">知道了</button>
+      </section>
+    </div>
 
     <div class="bottom-bar">
       <button class="bar-btn" @click="styleDrawerVisible = true">样式</button>
@@ -642,6 +672,24 @@ function showPrivacy() {
 .storage-error-panel h2 { margin:0 0 12px; font-size:18px; }
 .storage-error-panel p { margin:0 0 20px; color:#666; font-size:14px; line-height:1.7; }
 .storage-error-panel button { width:100%; padding:12px; border:0; border-radius:9px; background:#222; color:#fff; font:inherit; }
+.privacy-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(20,20,20,.42); backdrop-filter:blur(3px); }
+.privacy-panel { width:min(100%,420px); max-height:min(82vh,620px); overflow:auto; box-sizing:border-box; padding:24px 22px 20px; border:1px solid rgba(255,255,255,.7); border-radius:18px; background:#fffefa; color:#292824; box-shadow:0 18px 60px rgba(0,0,0,.18); }
+.privacy-header { display:flex; align-items:flex-start; justify-content:space-between; gap:16px; margin-bottom:22px; }
+.privacy-eyebrow { color:#a19b8e; font-size:9px; letter-spacing:.16em; font-weight:600; }
+.privacy-header h2 { margin:5px 0 0; font-size:21px; line-height:1.3; font-weight:600; letter-spacing:.02em; }
+.privacy-close { display:grid; place-items:center; flex:0 0 32px; width:32px; height:32px; padding:0; border:0; border-radius:50%; background:#f1f0eb; color:#66645e; font:24px/1 Arial,sans-serif; cursor:pointer; }
+.privacy-content { display:flex; flex-direction:column; gap:19px; }
+.privacy-section h3 { margin:0 0 7px; color:#383630; font-size:13px; font-weight:600; }
+.privacy-section p,.privacy-note p { margin:0; color:#77746c; font-size:12px; line-height:1.85; letter-spacing:.01em; }
+.privacy-section p + p { margin-top:6px; }
+.privacy-note { padding:11px 13px; border-radius:9px; background:#f5f3ed; }
+.privacy-note p { color:#777267; font-size:11px; }
+.privacy-done { width:100%; margin-top:21px; padding:12px; border:0; border-radius:9px; background:#292824; color:#fff; font:inherit; font-size:13px; cursor:pointer; }
+@media (max-width:480px) {
+  .privacy-panel { padding:22px 19px 18px; border-radius:16px; }
+  .privacy-header { margin-bottom:19px; }
+  .privacy-content { gap:17px; }
+}
 .bg-layer { position:fixed; inset:0; background-size:cover; background-position:center; z-index:-2; }
 .bg-overlay { position:fixed; inset:0; z-index:-1; }
 .app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,'PingFang SC',sans-serif; color:#222; min-height:100vh; }
