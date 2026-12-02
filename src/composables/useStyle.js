@@ -3,73 +3,60 @@ import { compressImage } from './useImage'
 
 export const TEMPLATES = {
   'minimal-white': {
-    name: '素页',
-    backgroundColor: '#f7f7f5',
-    cellBorderColor: '#dededb',
-    cellBackgroundColor: '#ffffff',
-    textColor: '#292929',
-    weekLabelColor: '#777777',
-    titleFont: 'editorial'
+    name: '白色',
+    backgroundColor: '#ffffff',
+    cellBorderColor: '#eeeeee',
+    textColor: '#333333',
+    weekLabelColor: '#888888'
   },
   'paper-lavender': {
-    name: '纸间',
-    backgroundColor: '#efebf7',
-    cellBorderColor: '#ddd5e9',
-    cellBackgroundColor: '#fbf9fd',
+    name: '紫色',
+    backgroundColor: '#f1edf7',
+    cellBorderColor: '#e3ddec',
     textColor: '#51466a',
-    weekLabelColor: '#817590',
-    titleFont: 'paper'
+    weekLabelColor: '#817590'
   },
   'graphic-blue': {
-    name: '折面',
-    backgroundColor: '#eaf0f2',
-    cellBorderColor: '#d3dfe3',
-    cellBackgroundColor: '#f8fafb',
-    textColor: '#304c59',
-    weekLabelColor: '#71858d',
-    titleFont: 'graphic'
+    name: '蓝色',
+    backgroundColor: '#edf2f5',
+    cellBorderColor: '#dce5ea',
+    textColor: '#344e5c',
+    weekLabelColor: '#71858d'
   },
   'archive-rose': {
-    name: '影集',
-    backgroundColor: '#f1edf1',
-    cellBorderColor: '#ded4dd',
-    cellBackgroundColor: '#faf8fa',
+    name: '粉色',
+    backgroundColor: '#f5eff3',
+    cellBorderColor: '#e8dfe6',
     textColor: '#674f65',
-    weekLabelColor: '#927e91',
-    titleFont: 'archive'
+    weekLabelColor: '#927e91'
   },
-  // Legacy IDs are retained for old locally saved projects; they are not shown as selectable themes.
+  // 保留旧主题 ID，兼容已保存的本地作品。
   'warm-paper': {
     name: '旧版暖纸感',
     backgroundColor: '#f5efe0',
     cellBorderColor: '#e5dcc5',
-    cellBackgroundColor: '#ffffff',
     textColor: '#5a4a3a',
-    weekLabelColor: '#9a8a7a',
-    titleFont: 'editorial'
+    weekLabelColor: '#9a8a7a'
   },
   'dark-film': {
     name: '旧版深色胶片',
     backgroundColor: '#1a1a1a',
     cellBorderColor: '#333333',
-    cellBackgroundColor: '#242424',
     textColor: '#dddddd',
-    weekLabelColor: '#888888',
-    titleFont: 'graphic'
+    weekLabelColor: '#888888'
   }
 }
 
 export const SELECTABLE_TEMPLATES = ['minimal-white', 'paper-lavender', 'graphic-blue', 'archive-rose']
 
 export const TEMPLATE_COLORS = {
-  'minimal-white': ['#f7f7f5', '#ffffff', '#f0f2f4'],
-  'paper-lavender': ['#efebf7', '#e9e5f2', '#f5f1fa'],
-  'graphic-blue': ['#eaf0f2', '#e5edf0', '#f0f3f4'],
-  'archive-rose': ['#f1edf1', '#eee8ee', '#f6f1f5'],
+  'minimal-white': ['#ffffff', '#f7f7f5', '#f0f4f8', '#fff5f0'],
+  'paper-lavender': ['#f1edf7', '#ece7f4', '#f7f4fa'],
+  'graphic-blue': ['#edf2f5', '#e8eff3', '#f3f6f8'],
+  'archive-rose': ['#f5eff3', '#f0e9ef', '#faf5f8'],
   'warm-paper': ['#f5efe0', '#ede3cf', '#f0e8d8', '#e8dcc4'],
   'dark-film': ['#1a1a1a', '#232323', '#1c1f26', '#242018']
 }
-
 export const FILTERS = {
   original: { name: '原图', css: 'none' },
   warm: { name: '暖', css: 'sepia(0.35) saturate(1.15) brightness(1.05)' },
