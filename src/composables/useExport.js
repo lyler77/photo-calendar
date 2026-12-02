@@ -162,14 +162,11 @@ export async function renderYear({
 
 // Canvas 导出不会继承网页 CSS 字体，必须按当前主题显式指定中文字体栈。
 function canvasFont(fontStyle, size, weight = 500) {
-  const stacks = {
-    editorial: '"Songti SC", "STSong", "Noto Serif CJK SC", serif',
-    paper: '"Kaiti SC", "STKaiti", "KaiTi", "Kaiti", serif',
-    graphic: '"PingFang SC", "Microsoft YaHei", sans-serif',
-    archive: '"Songti SC", "STSong", "Noto Serif CJK SC", serif'
-  }
-  const italic = fontStyle === 'archive' ? 'italic ' : ''
-  return `${italic}${weight} ${size}px ${stacks[fontStyle] || stacks.editorial}`
+  const sans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
+  const serif = '"Songti SC", "Noto Serif CJK SC", "STSong", serif'
+  const stacks = { editorial: serif, paper: sans, graphic: sans, archive: serif }
+  const themeWeight = fontStyle === 'graphic' ? 700 : weight
+  return `${themeWeight} ${size}px ${stacks[fontStyle] || serif}`
 }
 
 async function waitForFonts() {
