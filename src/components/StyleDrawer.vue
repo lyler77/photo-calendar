@@ -158,7 +158,7 @@ h3 {
   gap: 6px;
   cursor: pointer;
 }
-.template-card.active {
+.template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }\n.template-card { width: 100%; box-sizing: border-box; }\n.template-card.active {
   border-color: #74618f;
 }
 .swatch {
