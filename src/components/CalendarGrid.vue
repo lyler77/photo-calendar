@@ -6,6 +6,7 @@ defineProps({
   photos: { type: Object, required: true },
   filterCss: { type: String, default: 'none' },
   borderColor: { type: String, default: '#eeeeee' },
+  cellBackgroundColor: { type: String, default: '#ffffff' },
   textColor: { type: String, default: '#333333' },
   weekLabelColor: { type: String, default: '#888888' },
   hasBgImage: { type: Boolean, default: false }
@@ -30,6 +31,7 @@ const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
       :photo="cell.type === 'day' ? photos[cell.dateKey] : null"
       :filter-css="filterCss"
       :border-color="borderColor"
+      :cell-background-color="cellBackgroundColor"
       :text-color="textColor"
       :has-bg-image="hasBgImage"
       @cell-click="$emit('cell-click', $event)"
