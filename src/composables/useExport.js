@@ -70,7 +70,7 @@ export async function renderMonth({
   Object.values(bitmaps).forEach(b => b.close?.())
 
   // 底部落款：弱化显示，不抢照片主体
-  drawFooter(ctx, subTextColor, W, H, 18)
+  drawFooter(ctx, subTextColor, W, H, 24, 16)
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
@@ -149,7 +149,7 @@ export async function renderYear({
   }
 
   // 全年图也使用相同的底部落款
-  drawFooter(ctx, hasBg ? '#ffffff' : template.weekLabelColor, W, H, 22)
+  drawFooter(ctx, hasBg ? '#ffffff' : template.weekLabelColor, W, H, 32, 22)
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
@@ -159,14 +159,33 @@ export async function renderYear({
 
 // --- 辅助绘制方法 ---
 
-function drawFooter(ctx, color, width, height, fontSize) {
+function drawFooter(ctx, color, width, height, mainFontSize, subFontSize) {
   ctx.save()
-  ctx.globalAlpha = 0.55
-  ctx.fillStyle = color
-  ctx.font = `400 ${fontSize}px -apple-system, "PingFang SC", sans-serif`
-  ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.fillText('一日一图 · 照片月历', width / 2, height - 36)
+
+  // 主文案「一日一图」保持完整字号和不透明度
+  ctx.font = `400 ${mainFontSize}px -apple-system, "PingFang SC", sans-serif`
+  const mainText = '一日一图'
+  const separator = ' · '
+  const subText = '照片月历'
+  const mainWidth = ctx.measureText(mainText).width
+
+  // 辅助文案缩小字号并降低透明度
+  ctx.font = `400 ${subFontSize}px -apple-system, "PingFang SC", sans-serif`
+  const subWidth = ctx.measureText(separator + subText).width
+  const totalWidth = mainWidth + subWidth
+  const startX = (width - totalWidth) / 2
+  const baselineY = height - 36
+
+  ctx.textAlign = 'left'
+  ctx.globalAlpha = 1
+  ctx.font = `400 ${mainFontSize}px -apple-system, "PingFang SC", sans-serif`
+  ctx.fillStyle = color
+  ctx.fillText(mainText, startX, baselineY)
+
+  ctx.globalAlpha = 0.45
+  ctx.font = `400 ${subFontSize}px -apple-system, "PingFang SC", sans-serif`
+  ctx.fillText(separator + subText, startX + mainWidth, baselineY)
   ctx.restore()
 }
 
