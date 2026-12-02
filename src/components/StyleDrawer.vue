@@ -33,7 +33,7 @@ function onOpacityChange(e) {
 
         <section>
           <h3>视觉样式</h3>
-          <div class="row template-grid">
+          <div class="template-grid" role="list" aria-label="选择视觉主题">
             <button
               v-for="t in templates"
               :key="t.id"
@@ -158,11 +158,25 @@ h3 {
   cursor: pointer;
 }
 .template-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 8px;
+  margin: 0 -2px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  scroll-snap-type: x proximity;
 }
-.template-card { width: 100%; box-sizing: border-box; }
+.template-grid::-webkit-scrollbar { display: none; }
+.template-card {
+  flex: 0 0 104px;
+  width: 104px;
+  min-width: 104px;
+  box-sizing: border-box;
+  scroll-snap-align: start;
+}
 .template-card.active {
   border-color: #74618f;
 }
