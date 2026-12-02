@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>照片月历 · 视频导出技术验证</title>
+<style>
+:root{color-scheme:light;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#292824;background:#f5f3ed}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 40px}.wrap{max-width:560px;margin:auto}
+h1{font-size:21px;font-weight:600;margin:4px 0 8px}.intro{font-size:13px;line-height:1.7;color:#77746c;margin:0 0 20px}
+.panel{background:#fffefa;border:1px solid #e9e5dc;border-radius:16px;padding:16px;margin:14px 0}
+canvas{display:block;width:min(100%,360px);height:auto;margin:0 auto;background:#fff;border-radius:6px}
+button,a.download{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:24px;background:#292824;color:white;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#status{font-size:13px;line-height:1.7;color:#5f5b52;white-space:pre-wrap;margin-top:12px}
+video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:10px}
+.meta{font-size:12px;color:#77746c;line-height:1.8;overflow-wrap:anywhere}
+.pill{display:inline-block;padding:3px 8px;border-radius:12px;background:#efede6;font-size:11px;margin:0 5px 5px 0}
+</style>
+</head>
+<body><main class="wrap">
+<h1>动态月历 · 视频导出验证</h1>
+<p class="intro">这是独立技术测试页，不会读取或修改正式月历草稿。它用模拟照片测试浏览器能否把 Canvas 动画录制为视频、回放并下载。</p>
+<section class="panel">
+<div><span class="pill">Canvas 1080 × 1440</span><span class="pill">30 fps</span><span class="pill">H.264 / MP4 优先</span></div>
+<canvas id="stage" width="1080" height="1440"></canvas>
+<div class="actions"><button id="record">录制并导出测试视频</button><button id="reset" type="button">重置画面</button></div>
+<div id="status">正在检测浏览器能力…</div>
+<video id="result" controls playsinline hidden></video>
+<div class="actions"><a id="download" class="download" hidden>下载测试视频</a></div>
+</section>
+<section class="panel meta">
+<strong>请重点观察</strong>
+<p>1. 是否能正常生成视频；2. 视频能否在页面内播放；3. 文件类型是否为 video/mp4；4. 下载后能否在系统相册/文件中打开；5. 录制过程中页面是否卡顿或中断。</p>
+<p>iPhone 请使用 Safari 打开本页面测试。若下载按钮不能直接保存，可尝试长按视频或通过系统分享菜单保存，并记录实际行为。</p>
+</section>
+</main>
+<script>
+const canvas=document.querySelector('#stage'),ctx=canvas.getContext('2d');
+const statusEl=document.querySelector('#status'),recordBtn=document.querySelector('#record'),resetBtn=document.querySelector('#reset');
+const video=document.querySelector('#result'),download=document.querySelector('#download');
+const W=1080,H=1440,photos=[3,6,9,12,15,18,21,24],colors=[['#d7c5ad','#8d9c91'],['#b9c8d1','#647b88'],['#d8b5a2','#9c6f60'],['#d6d1b9','#8a9271'],['#b7b0c9','#716987'],['#e4c98e','#9a7947'],['#a9c3b5','#55796b'],['#d7b6bd','#936c78']];
+let objectUrl='';
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function draw(visible=-1,progress=1){
+  ctx.clearRect(0,0,W,H);ctx.fillStyle='#f6f3ec';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#292824';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='600 54px sans-serif';ctx.fillText('2026 年 11 月',W/2,145);
+  const pad=60,total=W-120,cw=total/7,gap=8,cell=cw-gap,top=270;
+  ['一','二','三','四','五','六','日'].forEach((v,i)=>{ctx.fillStyle='#89857c';ctx.font='28px sans-serif';ctx.fillText(v,pad+cw*i+cw/2,225)});
+  for(let d=1;d<=30;d++){
+    const index=d-1+(0);const col=(index+6)%7,row=Math.floor((index+6)/7);
+    const x=pad+col*cw+gap/2,y=top+row*(cell+gap);
+    ctx.fillStyle='#fff';ctx.fillRect(x,y,cell,cell);ctx.strokeStyle='#e5e1d8';ctx.lineWidth=2;ctx.strokeRect(x,y,cell,cell);
+    const photoIndex=photos.indexOf(d);
+    if(photoIndex>=0&&photoIndex<=visible){
+      const p=colors[photoIndex],alpha=photoIndex===visible?progress:1;
+      ctx.save();ctx.globalAlpha=alpha;
+      const inset=10,px=x+inset,py=y+inset,pw=cell-inset*2,ph=cell-inset*2;
+      const grad=ctx.createLinearGradient(px,py,px+pw,py+ph);grad.addColorStop(0,p[0]);grad.addColorStop(1,p[1]);
+      ctx.fillStyle=grad;ctx.fillRect(px,py,pw,ph);
+      ctx.fillStyle='rgba(255,255,255,.28)';ctx.beginPath();ctx.arc(px+pw*.68,py+ph*.32,pw*.13,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(35,35,35,.16)';ctx.fillRect(px,py+ph*.72,pw,ph*.28);
+      ctx.restore();
+    }
+    ctx.fillStyle=photoIndex>=0&&photoIndex<=visible?'#fff':'#292824';
+    ctx.font='24px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText(String(d),x+12,y+10);
+  }
+  ctx.fillStyle='#aaa49a';ctx.font='22px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('一日一图 · 照片月历',W/2,H-40);
+}
+draw();
+function getSupportedMime(){
+  const candidates=['video/mp4;codecs="avc1.42E01E"','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+  if(!window.MediaRecorder)return {mime:'',reason:'当前浏览器没有 MediaRecorder'};
+  for(const mime of candidates){try{if(MediaRecorder.isTypeSupported(mime))return {mime,reason:''}}catch(e){}}
+  return {mime:'',reason:'浏览器未报告支持候选视频格式'};
+}
+function detect(){
+  const support=getSupportedMime();
+  const lines=[
+    'MediaRecorder：'+(window.MediaRecorder?'可用':'不可用'),
+    'Canvas captureStream：'+(canvas.captureStream?'可用':'不可用'),
+    '候选格式：'+(support.mime||support.reason),
+    'WebCodecs VideoEncoder：'+(window.VideoEncoder?'可用':'不可用'),
+    '安全上下文 HTTPS：'+(window.isSecureContext?'是':'否')
+  ];
+  statusEl.textContent=lines.join('\n');
+}
+detect();
+resetBtn.addEventListener('click',()=>{draw();video.hidden=true;download.hidden=true;statusEl.textContent='画面已重置。\n'+getSupportedMime().mime});
+recordBtn.addEventListener('click',async()=>{
+  if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='当前浏览器不支持 Canvas 录制。';return}
+  recordBtn.disabled=true;download.hidden=true;video.hidden=true;
+  if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=''}
+  let stream,recorder,chunks=[];
+  try{
+    const support=getSupportedMime();
+    stream=canvas.captureStream(30);
+    recorder=new MediaRecorder(stream,support.mime?{mimeType:support.mime,videoBitsPerSecond:6000000}:{videoBitsPerSecond:6000000});
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error('录制过程出错'))});
+    recorder.start(250);
+    statusEl.textContent='开始录制…\n实际 MIME：'+recorder.mimeType;
+    for(let i=0;i<photos.length;i++){
+      const start=performance.now();
+      while(performance.now()-start<450){
+        const p=Math.min(1,(performance.now()-start)/450);
+        draw(i,p);await sleep(33);
+      }
+      draw(i,1);await sleep(150);
+    }
+    draw(photos.length-1,1);await sleep(2200);
+    recorder.stop();await stopped;
+    stream.getTracks().forEach(t=>t.stop());
+    const blob=new Blob(chunks,{type:recorder.mimeType||support.mime||'application/octet-stream'});
+    if(!blob.size)throw new Error('生成的视频文件为空');
+    objectUrl=URL.createObjectURL(blob);video.src=objectUrl;video.hidden=false;
+    const ext=blob.type.includes('mp4')?'mp4':blob.type.includes('webm')?'webm':'bin';
+    download.href=objectUrl;download.download='dynamic-calendar-test.'+ext;download.hidden=false;
+    statusEl.textContent=[
+      '录制完成',
+      '实际 MIME：'+(recorder.mimeType||'浏览器未返回'),
+      '文件大小：'+(blob.size/1024/1024).toFixed(2)+' MB',
+      '文件扩展名：.'+ext,
+      '视频时长：约 '+(video.duration&&isFinite(video.duration)?video.duration.toFixed(1):'待播放后确认')+' 秒',
+      ext==='mp4'?'结果：获得 MP4，继续验证系统保存与第三方平台导入。':'结果：当前录制输出不是 MP4，不能视为满足最终分享要求。'
+    ].join('\n');
+  }catch(error){
+    statusEl.textContent='录制失败：'+(error&&error.message?error.message:String(error));
+    if(recorder&&recorder.state!=='inactive')recorder.stop();
+    if(stream)stream.getTracks().forEach(t=>t.stop());
+  }finally{recordBtn.disabled=false}
+});
+video.addEventListener('loadedmetadata',()=>{if(video.duration&&isFinite(video.duration))statusEl.textContent=statusEl.textContent.replace(/视频时长：.*秒/,'视频时长：'+video.duration.toFixed(1)+' 秒')});
+</script></body></html>
