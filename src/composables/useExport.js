@@ -47,7 +47,7 @@ export async function renderMonth({
   const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
 
   ctx.fillStyle = subTextColor
-  ctx.font = '28px -apple-system, "PingFang SC", sans-serif'
+  ctx.font = canvasFont(template.titleFont, 28, 500)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   weekLabels.forEach((w, i) => {
@@ -72,7 +72,7 @@ export async function renderMonth({
 
   // 3. 底部落款永远固定在底部
   ctx.fillStyle = subTextColor
-  ctx.font = '24px -apple-system, "PingFang SC", sans-serif'
+  ctx.font = canvasFont(template.titleFont, 24, 500)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText('照片月历', W / 2, H - 60)
@@ -168,7 +168,8 @@ function canvasFont(fontStyle, size, weight = 500) {
     graphic: '"PingFang SC", "Microsoft YaHei", sans-serif',
     archive: '"Songti SC", "STSong", "Noto Serif CJK SC", serif'
   }
-  return `${weight} ${size}px ${stacks[fontStyle] || stacks.editorial}`
+  const italic = fontStyle === 'archive' ? 'italic ' : ''
+  return `${italic}${weight} ${size}px ${stacks[fontStyle] || stacks.editorial}`
 }
 
 async function waitForFonts() {
@@ -259,7 +260,7 @@ async function drawMonthGrid(ctx, {
 
     // 画日期数字
     if (!isYearView) {
-      ctx.font = '20px -apple-system, "PingFang SC", sans-serif'
+      ctx.font = canvasFont(template.titleFont, 20, 500)
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
       if (hasPhoto) {
