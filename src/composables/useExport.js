@@ -18,6 +18,7 @@ export async function renderMonth({
   canvas.height = H * SCALE
   const ctx = canvas.getContext('2d')
   ctx.scale(SCALE, SCALE)
+  await waitForFonts()
 
   await drawBackground(ctx, style, template, W, H)
 
@@ -27,7 +28,7 @@ export async function renderMonth({
 
   // 1. 标题位置固定下调一点
   ctx.fillStyle = textColor
-  ctx.font = '600 56px -apple-system, "PingFang SC", sans-serif'
+  ctx.font = canvasFont(template.titleFont, 56, 600)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(`${year} 年 ${month} 月`, W / 2, 150)
@@ -97,13 +98,14 @@ export async function renderYear({
   canvas.width = W
   canvas.height = H
   const ctx = canvas.getContext('2d')
+  await waitForFonts()
 
   await drawBackground(ctx, style, template, W, H)
   const hasBg = !!style.backgroundImageBlob
   const textColor = hasBg ? '#ffffff' : template.textColor
 
   ctx.fillStyle = textColor
-  ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
+  ctx.font = canvasFont(template.titleFont, 72, 600)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(`${year} 年 照片月历`, W / 2, 80)
@@ -127,7 +129,7 @@ export async function renderYear({
     ctx.fillRect(x, y, cardW, cardH)
 
     ctx.fillStyle = textColor
-    ctx.font = '600 32px -apple-system, "PingFang SC", sans-serif'
+    ctx.font = canvasFont(template.titleFont, 32, 600)
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
     ctx.fillText(`${m} 月`, x + cardW / 2, y + 16)
@@ -155,6 +157,22 @@ export async function renderYear({
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
   return { blob, width: W, height: H }
+}
+
+
+// Canvas 导出不会继承网页 CSS 字体，必须按当前主题显式指定中文字体栈。
+function canvasFont(fontStyle, size, weight = 500) {
+  const stacks = {
+    editorial: '"Songti SC", "STSong", "Noto Serif CJK SC", serif',
+    paper: '"Kaiti SC", "STKaiti", "KaiTi", "Kaiti", serif',
+    graphic: '"PingFang SC", "Microsoft YaHei", sans-serif',
+    archive: '"Songti SC", "STSong", "Noto Serif CJK SC", serif'
+  }
+  return `${weight} ${size}px ${stacks[fontStyle] || stacks.editorial}`
+}
+
+async function waitForFonts() {
+  if (document.fonts?.ready) await document.fonts.ready
 }
 
 // --- 辅助绘制方法 ---
