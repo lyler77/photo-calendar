@@ -42,7 +42,12 @@ const textStyle = computed(() => {
     class="cell day"
     :class="{ today: cell.isToday }"
     :style="customStyle"
+    role="button"
+    tabindex="0"
+    :aria-label="cell.dateKey"
     @click="onClick"
+    @keydown.enter.prevent="onClick"
+    @keydown.space.prevent="onClick"
   >
     <img v-if="photo" :src="photo.url" class="photo" :style="{ filter: filterCss }" alt="" />
     <span
@@ -71,6 +76,10 @@ const textStyle = computed(() => {
 }
 .cell.day {
   cursor: pointer;
+  outline-offset: 2px;
+}
+.cell.day:focus-visible {
+  outline: 2px solid currentColor;
 }
 .cell.day:active {
   transform: scale(0.98);
