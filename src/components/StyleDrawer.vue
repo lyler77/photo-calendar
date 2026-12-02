@@ -33,7 +33,7 @@ function onOpacityChange(e) {
 
         <section>
           <h3>颜色主题</h3>
-          <div class="row">
+          <div class="row theme-grid">
             <button
               v-for="t in templates"
               :key="t.id"
@@ -145,9 +145,13 @@ h3 {
   flex-wrap: wrap;
   align-items: center;
 }
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .template-card {
-  flex: 1;
-  min-width: 90px;
+  width: 100%;
+  min-width: 0;
   border: 2px solid transparent;
   background: #fafafa;
   border-radius: 10px;
