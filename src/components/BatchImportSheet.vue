@@ -55,6 +55,13 @@ function nextKey(key) {
 }
 
 function assignMissingDates() {
+  // 起始日期变化时，先清除系统上一次自动安排的日期；保留用户手动调整的日期。
+  for (const item of localItems.value) {
+    if (!item.error && !item.shotDate && !item.manualDate) {
+      item.targetDate = ''
+    }
+  }
+
   const reserved = new Set()
   // 有拍摄日期的照片始终按真实日期归位，不受当前浏览月份或入口影响。
   for (const item of localItems.value) {
