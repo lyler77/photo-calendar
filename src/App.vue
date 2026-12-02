@@ -615,7 +615,7 @@ function showPrivacy() {
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
 .title-wrap { -webkit-appearance:none; appearance:none; color:inherit; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; min-width:0; min-height:40px; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .title { font-size:18px; line-height:1.35; font-weight:600; pointer-events:none; }
-.month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
+.month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.45); }
 .month-picker-panel { width:min(100%,360px); padding:18px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .month-picker-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
 .month-picker-panel header button { border:0; background:transparent; color:#555; padding:8px 4px; font:inherit; font-size:14px; }
