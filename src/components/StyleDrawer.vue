@@ -33,7 +33,7 @@ function onOpacityChange(e) {
 
         <section>
           <h3>视觉样式</h3>
-          <div class="row">
+          <div class="row template-grid">
             <button
               v-for="t in templates"
               :key="t.id"
@@ -146,8 +146,7 @@ h3 {
   align-items: center;
 }
 .template-card {
-  flex: 1;
-  min-width: 90px;
+  min-width: 0;
   border: 2px solid transparent;
   background: #fafafa;
   border-radius: 10px;
@@ -158,7 +157,13 @@ h3 {
   gap: 6px;
   cursor: pointer;
 }
-.template-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }\n.template-card { width: 100%; box-sizing: border-box; }\n.template-card.active {
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.template-card { width: 100%; box-sizing: border-box; }
+.template-card.active {
   border-color: #74618f;
 }
 .swatch {
