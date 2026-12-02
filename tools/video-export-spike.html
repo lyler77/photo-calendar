@@ -168,8 +168,6 @@ shareBtn.addEventListener('click',()=>{
       return;
     }
     refreshDiagnostics('分享检查结果：文件类型可分享；MIME：'+file.type);
-    if(false){
-    }
     // Call share synchronously during the button's user gesture.
     const sharePromise=navigator.share({files:[file],title:'动态月历测试视频'});
     statusEl.textContent='已请求打开系统分享面板…';
