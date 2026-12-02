@@ -27,7 +27,7 @@ video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:
 <div class="actions"><button id="record">录制并导出测试视频</button><button id="reset" type="button">重置画面</button></div>
 <div id="status">正在检测浏览器能力…</div>
 <video id="result" controls playsinline hidden></video>
-<div class="actions"><a id="download" class="download" hidden>下载测试视频</a></div>
+<div class="actions"><button id="share" type="button" hidden>分享 / 存储到相册</button><a id="download" class="download" hidden>下载测试视频</a></div>
 </section>
 <section class="panel meta">
 <strong>请重点观察</strong>
@@ -38,7 +38,7 @@ video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:
 <script>
 const canvas=document.querySelector('#stage'),ctx=canvas.getContext('2d');
 const statusEl=document.querySelector('#status'),recordBtn=document.querySelector('#record'),resetBtn=document.querySelector('#reset');
-const video=document.querySelector('#result'),download=document.querySelector('#download');
+const video=document.querySelector('#result'),download=document.querySelector('#download'),shareBtn=document.querySelector('#share');
 const W=1080,H=1440,photos=[3,6,9,12,15,18,21,24],colors=[['#d7c5ad','#8d9c91'],['#b9c8d1','#647b88'],['#d8b5a2','#9c6f60'],['#d6d1b9','#8a9271'],['#b7b0c9','#716987'],['#e4c98e','#9a7947'],['#a9c3b5','#55796b'],['#d7b6bd','#936c78']];
 let objectUrl='';
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -86,10 +86,10 @@ function detect(){
   statusEl.textContent=lines.join('\n');
 }
 detect();
-resetBtn.addEventListener('click',()=>{draw();video.hidden=true;download.hidden=true;statusEl.textContent='画面已重置。\n'+getSupportedMime().mime});
+resetBtn.addEventListener('click',()=>{draw();video.hidden=true;download.hidden=true;shareBtn.hidden=true;statusEl.textContent='画面已重置。\n'+getSupportedMime().mime});
 recordBtn.addEventListener('click',async()=>{
   if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='当前浏览器不支持 Canvas 录制。';return}
-  recordBtn.disabled=true;download.hidden=true;video.hidden=true;
+  recordBtn.disabled=true;download.hidden=true;shareBtn.hidden=true;video.hidden=true;
   if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=''}
   let stream,recorder,chunks=[];
   try{
@@ -115,7 +115,7 @@ recordBtn.addEventListener('click',async()=>{
     if(!blob.size)throw new Error('生成的视频文件为空');
     objectUrl=URL.createObjectURL(blob);video.src=objectUrl;video.hidden=false;
     const ext=blob.type.includes('mp4')?'mp4':blob.type.includes('webm')?'webm':'bin';
-    download.href=objectUrl;download.download='dynamic-calendar-test.'+ext;download.hidden=false;
+    download.href=objectUrl;download.download='dynamic-calendar-test.'+ext;download.hidden=false;shareBtn.hidden=false;
     statusEl.textContent=[
       '录制完成',
       '实际 MIME：'+(recorder.mimeType||'浏览器未返回'),
@@ -129,6 +129,24 @@ recordBtn.addEventListener('click',async()=>{
     if(recorder&&recorder.state!=='inactive')recorder.stop();
     if(stream)stream.getTracks().forEach(t=>t.stop());
   }finally{recordBtn.disabled=false}
+});
+shareBtn.addEventListener('click',async()=>{
+  if(!objectUrl){statusEl.textContent='请先生成测试视频。';return}
+  if(!navigator.share||!navigator.canShare){statusEl.textContent='当前浏览器不支持文件分享。请使用下载按钮，并记录设备与浏览器。';return}
+  try{
+    const response=await fetch(objectUrl);
+    const blob=await response.blob();
+    const ext=blob.type.includes('mp4')?'mp4':blob.type.includes('webm')?'webm':'bin';
+    const file=new File([blob],'dynamic-calendar-test.'+ext,{type:blob.type||'application/octet-stream'});
+    if(!navigator.canShare({files:[file]})){
+      statusEl.textContent='浏览器不支持分享此视频文件类型（'+file.type+'）。请使用下载按钮。';return;
+    }
+    await navigator.share({files:[file],title:'动态月历测试视频'});
+    statusEl.textContent='已调起系统分享流程。请确认是否出现「存储视频」，并检查视频是否进入照片 App。';
+  }catch(error){
+    if(error&&error.name==='AbortError')statusEl.textContent='分享面板已关闭，未完成保存。';
+    else statusEl.textContent='分享失败：'+(error&&error.message?error.message:String(error));
+  }
 });
 video.addEventListener('loadedmetadata',()=>{if(video.duration&&isFinite(video.duration))statusEl.textContent=statusEl.textContent.replace(/视频时长：.*秒/,'视频时长：'+video.duration.toFixed(1)+' 秒')});
 </script></body></html>
