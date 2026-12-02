@@ -610,16 +610,16 @@ function showPrivacy() {
 .storage-error-panel button { width:100%; padding:12px; border:0; border-radius:9px; background:#222; color:#fff; font:inherit; }
 .bg-layer { position:fixed; inset:0; background-size:cover; background-position:center; z-index:-2; }
 .bg-overlay { position:fixed; inset:0; z-index:-1; }
-.app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,'PingFang SC',sans-serif; color:#222; min-height:100vh; }
+.app { max-width:560px; margin:0 auto; padding:12px 14px 120px; font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif; color:#222; min-height:100vh; }
 .header { display:flex; align-items:center; justify-content:space-between; margin-bottom:8px; }
 
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
 .title-wrap { -webkit-appearance:none; appearance:none; color:inherit; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; min-width:0; min-height:40px; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
 .title { font-size:19px; line-height:1.35; font-weight:600; pointer-events:none; letter-spacing:.01em; }
-.title-editorial { font-family: Georgia, "Songti SC", STSong, serif; font-weight:500; letter-spacing:.025em; }
-.title-paper { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size:20px; font-weight:500; letter-spacing:.015em; }
-.title-graphic { font-family: "Avenir Next", "Helvetica Neue", sans-serif; font-weight:750; letter-spacing:.035em; }
-.title-archive { font-family: "Baskerville", "Songti SC", STSong, serif; font-weight:500; font-style:italic; letter-spacing:.015em; }
+.title-editorial { font-family: "Songti SC", "Noto Serif CJK SC", "STSong", serif; font-weight:500; letter-spacing:.035em; }
+.title-paper { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-size:19px; font-weight:500; letter-spacing:.06em; }
+.title-graphic { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; font-weight:700; letter-spacing:.08em; }
+.title-archive { font-family: "Songti SC", "Noto Serif CJK SC", "STSong", serif; font-weight:600; font-style:normal; letter-spacing:.08em; }
 .theme-paper-lavender .nav-btn, .theme-paper-lavender .batch-import-btn { border-color:rgba(105,84,137,.2); }
 .theme-graphic-blue .nav-btn, .theme-graphic-blue .batch-import-btn { border-radius:5px; }
 .theme-archive-rose .nav-btn, .theme-archive-rose .batch-import-btn { border-radius:3px; }
