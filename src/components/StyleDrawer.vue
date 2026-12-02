@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { TEMPLATES, TEMPLATE_COLORS, FILTERS } from '../composables/useStyle'
+import { TEMPLATES, TEMPLATE_COLORS, FILTERS, SELECTABLE_TEMPLATES } from '../composables/useStyle'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
@@ -8,7 +8,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'close'])
 
-const templates = Object.entries(TEMPLATES).map(([id, t]) => ({ id, ...t }))
+const templates = SELECTABLE_TEMPLATES.map(id => ({ id, ...TEMPLATES[id] }))
 const filters = Object.entries(FILTERS).map(([id, f]) => ({ id, ...f }))
 const colors = computed(() => TEMPLATE_COLORS[props.style.templateId] || [])
 
@@ -32,7 +32,7 @@ function onOpacityChange(e) {
         <div class="handle" />
 
         <section>
-          <h3>模板</h3>
+          <h3>颜色主题</h3>
           <div class="row">
             <button
               v-for="t in templates"
