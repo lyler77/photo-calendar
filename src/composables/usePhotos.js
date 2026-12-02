@@ -38,9 +38,8 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
   }
 
   function doSave() {
-    if (loadError.value) return Promise.resolve()
-    // 串行写入 IndexedDB；每次真正执行时再读取最新状态，
-    // 避免较早发起的异步保存晚到并覆盖更新的照片/背景状态。
+    if (loadError.value) return Promise.resolve(false)
+    // 串行写入 IndexedDB；在队列真正执行时读取最新状态，避免旧快照覆盖新数据。
     saveQueue = saveQueue.catch(() => {}).then(async () => {
       const entries = {}
       for (const [key, p] of Object.entries(photos)) {
@@ -54,10 +53,14 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
       })
     })
 
-    return saveQueue.catch(err => {
-      if (onSaveError) onSaveError(err)
-      else console.warn('保存草稿失败', err)
-    })
+    return saveQueue.then(
+      () => true,
+      err => {
+        if (onSaveError) onSaveError(err)
+        else console.warn('保存草稿失败', err)
+        return false
+      }
+    )
   }
 
   function scheduleSave() {
@@ -70,7 +73,7 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
   }
 
   function flushSave() {
-    if (loading || !ready.value || loadError.value) return Promise.resolve()
+    if (loading || !ready.value || loadError.value) return Promise.resolve(false)
     clearTimeout(saveTimer)
     saveTimer = null
     return doSave()
@@ -89,21 +92,13 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
 
   async function addPhoto(dateKey, file) {
     const { blob, width, height } = await compressImage(file, 2000)
-    if (photos[dateKey]?.url) {
-      URL.revokeObjectURL(photos[dateKey].url)
-    }
-    photos[dateKey] = {
-      blob,
-      url: URL.createObjectURL(blob),
-      width,
-      height
-    }
-    scheduleSave()
-    return photos[dateKey]
+    if (photos[dateKey]?.url) URL.revokeObjectURL(photos[dateKey].url)
+    photos[dateKey] = { blob, url: URL.createObjectURL(blob), width, height }
+    return flushSave()
   }
 
-  function addPreparedPhotos(entries) {
-    // 所有图片已在调用方完成压缩；这里一次性写入并只触发一次草稿保存
+  async function addPreparedPhotos(entries) {
+    // 批量导入必须等待 IndexedDB 事务完成后，才能向用户报告保存成功。
     for (const entry of entries) {
       if (photos[entry.dateKey]?.url) URL.revokeObjectURL(photos[entry.dateKey].url)
       photos[entry.dateKey] = {
@@ -113,15 +108,13 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
         height: entry.height
       }
     }
-    scheduleSave()
+    return flushSave()
   }
 
-  function removePhoto(dateKey) {
-    if (photos[dateKey]?.url) {
-      URL.revokeObjectURL(photos[dateKey].url)
-    }
+  async function removePhoto(dateKey) {
+    if (photos[dateKey]?.url) URL.revokeObjectURL(photos[dateKey].url)
     delete photos[dateKey]
-    scheduleSave()
+    return flushSave()
   }
 
   onBeforeUnmount(() => {
@@ -136,5 +129,5 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
     Object.values(photos).forEach(p => p.url && URL.revokeObjectURL(p.url))
   })
 
-  return { photos, ready, loadError, init, addPhoto, addPreparedPhotos, removePhoto, scheduleSave }
+  return { photos, ready, loadError, init, addPhoto, addPreparedPhotos, removePhoto, scheduleSave, flushSave }
 }

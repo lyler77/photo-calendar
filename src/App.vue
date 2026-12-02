@@ -55,7 +55,7 @@ const {
   applyLoaded, getSnapshot
 } = useStyle()
 
-const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave } = usePhotos({
+const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave, flushSave } = usePhotos({
   yearRef: year,
   monthRef: month,
   getStyleSnapshot: getSnapshot,
@@ -309,7 +309,11 @@ async function confirmBatchImport(items) {
     })
     const succeeded = results.filter(item => !item.error)
     if (succeeded.length) {
-      addPreparedPhotos(succeeded)
+      const saved = await addPreparedPhotos(succeeded)
+      if (!saved) {
+        showSnackbar('照片已加入当前页面，但本地保存失败。请先不要刷新页面，并重试导入或导出备份。', '', null, 6000)
+        return
+      }
       dismissGuide()
     }
     const failed = results.length - succeeded.length
@@ -340,11 +344,15 @@ function onView() {
   viewingUrl.value = photos[selectedDateKey.value]?.url || ''
   selectedDateKey.value = ''
 }
-function onDelete() {
+async function onDelete() {
   const key = selectedDateKey.value
   selectedDateKey.value = ''
   if (!key) return
-  removePhoto(key)
+  const saved = await removePhoto(key)
+  if (!saved) {
+    showSnackbar('删除操作暂未保存成功，请检查存储空间后重试', '', null, 5000)
+    return
+  }
   track('photo_delete')
   showSnackbar('已删除', '', null, 1500)
 }
@@ -371,11 +379,38 @@ async function onUploadBg(file) {
   showSnackbar('背景图处理中…', '', null, 3000)
   try {
     await setBackgroundImage(file)
+    const saved = await flushSave()
+    if (!saved) {
+      showSnackbar('背景图已应用，但本地保存失败。请先不要刷新页面。', '', null, 5000)
+      return
+    }
     track('upload_bg')
     showSnackbar('背景图已更新', '', null, 1500)
   } catch (err) {
     showSnackbar('背景图加载失败，请换一张试试', '', null, 3000)
   }
+}
+
+async function persistStyleChange(action, value) {
+  action(value)
+  const saved = await flushSave()
+  if (!saved) showSnackbar('样式已应用，但本地保存失败。请先不要刷新页面。', '', null, 5000)
+}
+
+function onApplyTemplate(id) {
+  return persistStyleChange(applyTemplate, id)
+}
+function onSetBackgroundColor(color) {
+  return persistStyleChange(setBackgroundColor, color)
+}
+function onSetFilter(filter) {
+  return persistStyleChange(setFilter, filter)
+}
+function onSetOverlayOpacity(opacity) {
+  return persistStyleChange(setOverlayOpacity, opacity)
+}
+function onRemoveBackgroundImage() {
+  return persistStyleChange(removeBackgroundImage)
 }
 
 // --- 导出逻辑 ---
@@ -560,12 +595,12 @@ function showPrivacy() {
     <StyleDrawer
       :visible="styleDrawerVisible"
       :style="style"
-      @apply-template="applyTemplate"
-      @set-bg="setBackgroundColor"
-      @set-filter="setFilter"
+      @apply-template="onApplyTemplate"
+      @set-bg="onSetBackgroundColor"
+      @set-filter="onSetFilter"
       @upload-bg="onUploadBg"
-      @set-overlay="setOverlayOpacity"
-      @remove-bg="removeBackgroundImage"
+      @set-overlay="onSetOverlayOpacity"
+      @remove-bg="onRemoveBackgroundImage"
       @close="styleDrawerVisible = false"
     />
 
