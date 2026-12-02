@@ -167,6 +167,8 @@ h3 {
   border-radius: 6px;
   border: 1px solid #eee;
 }
+.swatch { display:flex; align-items:flex-end; gap:4px; padding:6px; }
+.swatch i { display:block; width:18px; height:18px; border-radius:50%; opacity:.85; }
 .label {
   font-size: 12px;
   color: #333;
