@@ -3,21 +3,43 @@ import { compressImage } from './useImage'
 
 export const TEMPLATES = {
   'minimal-white': {
-    name: '极简白',
+    name: '白色',
     backgroundColor: '#ffffff',
     cellBorderColor: '#eeeeee',
     textColor: '#333333',
     weekLabelColor: '#888888'
   },
+  'paper-lavender': {
+    name: '紫色',
+    backgroundColor: '#f1edf7',
+    cellBorderColor: '#e3ddec',
+    textColor: '#51466a',
+    weekLabelColor: '#817590'
+  },
+  'graphic-blue': {
+    name: '蓝色',
+    backgroundColor: '#edf2f5',
+    cellBorderColor: '#dce5ea',
+    textColor: '#344e5c',
+    weekLabelColor: '#71858d'
+  },
+  'archive-rose': {
+    name: '粉色',
+    backgroundColor: '#f5eff3',
+    cellBorderColor: '#e8dfe6',
+    textColor: '#674f65',
+    weekLabelColor: '#927e91'
+  },
+  // 保留旧主题 ID，兼容已保存的本地作品。
   'warm-paper': {
-    name: '暖纸感',
+    name: '旧版暖纸感',
     backgroundColor: '#f5efe0',
     cellBorderColor: '#e5dcc5',
     textColor: '#5a4a3a',
     weekLabelColor: '#9a8a7a'
   },
   'dark-film': {
-    name: '深色胶片',
+    name: '旧版深色胶片',
     backgroundColor: '#1a1a1a',
     cellBorderColor: '#333333',
     textColor: '#dddddd',
@@ -25,12 +47,16 @@ export const TEMPLATES = {
   }
 }
 
+export const SELECTABLE_TEMPLATES = ['minimal-white', 'paper-lavender', 'graphic-blue', 'archive-rose']
+
 export const TEMPLATE_COLORS = {
   'minimal-white': ['#ffffff', '#f7f7f5', '#f0f4f8', '#fff5f0'],
+  'paper-lavender': ['#f1edf7', '#ece7f4', '#f7f4fa'],
+  'graphic-blue': ['#edf2f5', '#e8eff3', '#f3f6f8'],
+  'archive-rose': ['#f5eff3', '#f0e9ef', '#faf5f8'],
   'warm-paper': ['#f5efe0', '#ede3cf', '#f0e8d8', '#e8dcc4'],
   'dark-film': ['#1a1a1a', '#232323', '#1c1f26', '#242018']
 }
-
 export const FILTERS = {
   original: { name: '原图', css: 'none' },
   warm: { name: '暖', css: 'sepia(0.35) saturate(1.15) brightness(1.05)' },
@@ -44,11 +70,11 @@ export function useStyle() {
     filter: 'original',
     backgroundImageBlob: null,
     backgroundImageUrl: '',
-    backgroundOverlayOpacity: 0.5 // 新增：遮罩透明度，0 全透，1 全黑
+    backgroundOverlayOpacity: 0.5
   })
 
   function applyTemplate(id) {
-    if (!TEMPLATES[id]) return
+    if (!TEMPLATES[id] || !SELECTABLE_TEMPLATES.includes(id)) return
     style.templateId = id
     style.backgroundColor = TEMPLATES[id].backgroundColor
     if (style.backgroundImageUrl) {
@@ -69,12 +95,10 @@ export function useStyle() {
   async function setBackgroundImage(file) {
     if (!file) return
     const { blob } = await compressImage(file, 2000)
-    if (style.backgroundImageUrl) {
-      URL.revokeObjectURL(style.backgroundImageUrl)
-    }
+    if (style.backgroundImageUrl) URL.revokeObjectURL(style.backgroundImageUrl)
     style.backgroundImageBlob = blob
     style.backgroundImageUrl = URL.createObjectURL(blob)
-    style.backgroundOverlayOpacity = 0.5 // 重置为默认 50%
+    style.backgroundOverlayOpacity = 0.5
   }
 
   function setOverlayOpacity(opacity) {
@@ -82,9 +106,7 @@ export function useStyle() {
   }
 
   function removeBackgroundImage() {
-    if (style.backgroundImageUrl) {
-      URL.revokeObjectURL(style.backgroundImageUrl)
-    }
+    if (style.backgroundImageUrl) URL.revokeObjectURL(style.backgroundImageUrl)
     style.backgroundImageBlob = null
     style.backgroundImageUrl = ''
   }
@@ -95,7 +117,6 @@ export function useStyle() {
     if (loaded.backgroundColor) style.backgroundColor = loaded.backgroundColor
     if (FILTERS[loaded.filter]) style.filter = loaded.filter
     if (loaded.backgroundOverlayOpacity !== undefined) style.backgroundOverlayOpacity = loaded.backgroundOverlayOpacity
-    
     if (loaded.backgroundImageBlob) {
       style.backgroundImageBlob = loaded.backgroundImageBlob
       style.backgroundImageUrl = URL.createObjectURL(loaded.backgroundImageBlob)

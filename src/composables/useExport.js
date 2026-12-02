@@ -69,12 +69,8 @@ export async function renderMonth({
 
   Object.values(bitmaps).forEach(b => b.close?.())
 
-  // 3. 底部落款永远固定在底部
-  ctx.fillStyle = subTextColor
-  ctx.font = '24px -apple-system, "PingFang SC", sans-serif'
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText('照片月历', W / 2, H - 60)
+  // 底部落款：弱化显示，不抢照片主体
+  drawFooter(ctx, subTextColor, W, H, 24)
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
@@ -114,7 +110,8 @@ export async function renderYear({
   const padTop = 140
   const padX = 40
   const cardW = (W - padX * 2 - gap * (cols - 1)) / cols
-  const cardH = (H - padTop - 40 - gap * (rows - 1)) / rows
+  // 底部预留落款区域，避免 slogan 压到最后一排月份
+  const cardH = (H - padTop - 110 - gap * (rows - 1)) / rows
 
   for (let m = 1; m <= 12; m++) {
     const col = (m - 1) % cols
@@ -152,12 +149,27 @@ export async function renderYear({
     Object.values(bitmaps).forEach(b => b.close?.())
   }
 
+  // 全年图也使用相同的底部落款
+  drawFooter(ctx, hasBg ? '#ffffff' : template.weekLabelColor, W, H, 32)
+
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
   return { blob, width: W, height: H }
 }
 
+
 // --- 辅助绘制方法 ---
+
+function drawFooter(ctx, color, width, height, fontSize) {
+  ctx.save()
+  ctx.globalAlpha = 1
+  ctx.fillStyle = color
+  ctx.font = `400 ${fontSize}px -apple-system, "PingFang SC", sans-serif`
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.fillText('一日一图 · 照片月历', width / 2, height - 36)
+  ctx.restore()
+}
 
 async function drawBackground(ctx, style, template, w, h) {
   const hasBg = !!style.backgroundImageBlob
