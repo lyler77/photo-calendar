@@ -47,7 +47,7 @@ export async function renderMonth({
   const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
 
   ctx.fillStyle = subTextColor
-  ctx.font = canvasFont(template.titleFont, 28, 500)
+  ctx.font = canvasFont('body', 28, 500)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   weekLabels.forEach((w, i) => {
@@ -72,7 +72,7 @@ export async function renderMonth({
 
   // 3. 底部落款永远固定在底部
   ctx.fillStyle = subTextColor
-  ctx.font = canvasFont(template.titleFont, 24, 500)
+  ctx.font = canvasFont('body', 24, 500)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText('照片月历', W / 2, H - 60)
@@ -164,8 +164,8 @@ export async function renderYear({
 function canvasFont(fontStyle, size, weight = 500) {
   const sans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
   const serif = '"Songti SC", "Noto Serif CJK SC", "STSong", serif'
-  const stacks = { editorial: serif, paper: sans, graphic: sans, archive: serif }
-  const themeWeight = fontStyle === 'graphic' ? 700 : weight
+  const stacks = { editorial: serif, paper: sans, graphic: sans, archive: serif, body: sans }
+  const themeWeight = fontStyle === 'graphic' ? 700 : (fontStyle === 'editorial' || fontStyle === 'paper' ? Math.min(weight, 500) : weight)
   return `${themeWeight} ${size}px ${stacks[fontStyle] || serif}`
 }
 
@@ -257,7 +257,7 @@ async function drawMonthGrid(ctx, {
 
     // 画日期数字
     if (!isYearView) {
-      ctx.font = canvasFont(template.titleFont, 20, 500)
+      ctx.font = canvasFont('body', 20, 500)
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
       if (hasPhoto) {
