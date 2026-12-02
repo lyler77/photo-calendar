@@ -486,11 +486,11 @@ function showPrivacy() {
     </section>
   </div>
 
-  <main class="app">
+  <main class="app" :class="'theme-' + style.templateId">
     <header class="header">
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goPrev">‹</button>
       <button class="title-wrap" type="button" @click="openMonthPicker">
-        <span class="title" :style="{ color: themeTextColor }">{{ year }} 年 {{ month }} 月</span>
+        <span class="title" :class="'title-' + currentTemplate.titleFont" :style="{ color: themeTextColor }">{{ year }} 年 {{ month }} 月</span>
       </button>
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goNext">›</button>
     </header>
@@ -512,6 +512,7 @@ function showPrivacy() {
       :photos="photos"
       :filter-css="currentFilterCss"
       :border-color="currentTemplate.cellBorderColor"
+      :cell-background-color="currentTemplate.cellBackgroundColor"
       :text-color="currentTemplate.textColor"
       :week-label-color="themeSubColor"
       :has-bg-image="hasBgImage"
@@ -614,7 +615,14 @@ function showPrivacy() {
 
 .nav-btn { touch-action:manipulation; -webkit-tap-highlight-color:transparent; display:flex; align-items:center; justify-content:center; flex:0 0 40px; width:40px; height:40px; padding:0; line-height:1; border:1px solid rgba(128,128,128,.16); -webkit-appearance:none; appearance:none; background:rgba(255,255,255,.4); border-radius:10px; font-family:inherit; font-size:22px; cursor:pointer; backdrop-filter:blur(6px); box-sizing:border-box; }
 .title-wrap { -webkit-appearance:none; appearance:none; color:inherit; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; flex:1; min-width:0; min-height:40px; padding:0; border:0; background:transparent; font:inherit; cursor:pointer; }
-.title { font-size:18px; line-height:1.35; font-weight:600; pointer-events:none; }
+.title { font-size:19px; line-height:1.35; font-weight:600; pointer-events:none; letter-spacing:.01em; }
+.title-editorial { font-family: Georgia, "Songti SC", STSong, serif; font-weight:500; letter-spacing:.025em; }
+.title-paper { font-family: "Kaiti SC", "STKaiti", "KaiTi", serif; font-size:20px; font-weight:500; letter-spacing:.015em; }
+.title-graphic { font-family: "Avenir Next", "Helvetica Neue", sans-serif; font-weight:750; letter-spacing:.035em; }
+.title-archive { font-family: "Baskerville", "Songti SC", STSong, serif; font-weight:500; font-style:italic; letter-spacing:.015em; }
+.theme-paper .nav-btn, .theme-paper .batch-import-btn { border-color:rgba(105,84,137,.2); }
+.theme-graphic .nav-btn, .theme-graphic .batch-import-btn { border-radius:5px; }
+.theme-archive .nav-btn, .theme-archive .batch-import-btn { border-radius:3px; }
 .month-picker-mask { position:fixed; inset:0; z-index:220; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(0,0,0,.42); }
 .month-picker-panel { width:min(100%,360px); padding:18px; border-radius:16px; background:#fff; color:#222; box-shadow:0 12px 40px rgba(0,0,0,.2); }
 .month-picker-panel header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
