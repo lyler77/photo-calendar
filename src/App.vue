@@ -497,6 +497,10 @@ function onChangeExportType(type) {
   else { stopDynamic(); doGenerateExport() }
 }
 
+function onPlayDynamic() {
+  playDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+}
+
 function onDynamicBpmChange(value) {
   dynamicBpm.value = Number(value)
   prepareDynamicPreview()
@@ -696,7 +700,7 @@ function showPrivacy() {
       :dynamic-photos-per-beat="dynamicPhotosPerBeat"
       @change-bpm="onDynamicBpmChange"
       @change-photos-per-beat="onDynamicPhotosPerBeat"
-      @play-dynamic="playDynamic"
+      @play-dynamic="onPlayDynamic"
       @replay-dynamic="replayDynamic"
       @change-type="onChangeExportType"
       @save="saveExport"
