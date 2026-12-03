@@ -32,8 +32,8 @@ const customStyle = computed(() => {
 
 const textStyle = computed(() => {
   if (props.photo) return {} // 有照片时强制白色
-  if (props.hasBgImage && props.textMode === 'dark') return { color: '#51463b', textShadow: '0 1px 3px rgba(255,255,255,0.65)' }
-  if (props.hasBgImage) return { color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.65)' }
+  if (props.hasBgImage && props.textMode === 'dark') return { color: '#222222', textShadow: 'none' }
+  if (props.hasBgImage) return { color: '#ffffff', textShadow: 'none' }
   return { color: props.textColor }
 })
 </script>
