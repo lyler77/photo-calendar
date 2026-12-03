@@ -78,7 +78,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
           </div>
 
           <div class="actions dynamic-actions">
-            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="$emit('play-dynamic')">
+            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="dynamicProgress >= 1 ? $emit('replay-dynamic') : $emit('play-dynamic')">
               {{ dynamicPlaying ? '播放中…' : dynamicProgress >= 1 ? '重新播放' : '播放预览' }}
             </button>
             <button v-if="!dynamicVideoUrl" class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('record-dynamic')">
@@ -87,7 +87,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
             <button v-else class="btn primary" @click="$emit('save-video')">保存视频</button>
           </div>
 
-          <p class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : dynamicVideoUrl ? '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。' : '视频在当前设备本地生成，照片不会上传。' }}</p>
+          <p v-if="dynamicRecording || dynamicVideoUrl" class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。' }}</p>
         </template>
 
         <template v-else>
