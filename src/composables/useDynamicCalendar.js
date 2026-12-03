@@ -181,14 +181,14 @@ export function useDynamicCalendar(canvasRef) {
     frameId = requestAnimationFrame(tick)
   }
 
-  async function replay() {
+  async function replay(options = {}) {
     if (!ready.value) return
     cancelFrame()
     playing.value = false
     progress.value = 0
     try {
       await drawAt(0)
-      play()
+      play(options)
     } catch (err) {
       error.value = err?.message || '动态预览播放失败'
     }
