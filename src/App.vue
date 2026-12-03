@@ -520,7 +520,11 @@ function onChangeExportType(type) {
 }
 
 function onPlayDynamic() {
-  playDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+  playDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value }).catch(err => {
+    if (err?.message !== '播放已取消') {
+      exportError.value = err?.message || '动态预览播放失败，请重试'
+    }
+  })
 }
 
 function onReplayDynamic() {
