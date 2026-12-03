@@ -1,15 +1,14 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { TEMPLATES, TEMPLATE_COLORS, FILTERS, SELECTABLE_TEMPLATES } from '../composables/useStyle'
+import { TEMPLATES, TEMPLATE_COLORS, SELECTABLE_TEMPLATES } from '../composables/useStyle'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
   style: { type: Object, required: true }
 })
-const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'close'])
+const emit = defineEmits(['apply-template', 'set-bg', 'upload-bg', 'remove-bg', 'set-overlay', 'set-overlay-mode', 'set-text-mode', 'close'])
 
 const templates = SELECTABLE_TEMPLATES.map(id => ({ id, ...TEMPLATES[id] }))
-const filters = Object.entries(FILTERS).map(([id, f]) => ({ id, ...f }))
 const colors = computed(() => TEMPLATE_COLORS[props.style.templateId] || [])
 
 const bgInput = ref(null)
@@ -73,27 +72,26 @@ function onOpacityChange(e) {
             </template>
           </div>
           
-          <div v-if="style.backgroundImageUrl" class="slider-wrap">
-            <span class="slider-label">遮罩深浅</span>
-            <input 
-              type="range" 
-              min="0" max="0.8" step="0.05" 
-              :value="style.backgroundOverlayOpacity" 
-              @input="onOpacityChange"
-            />
-          </div>
-        </section>
-
-        <section>
-          <h3>照片滤镜</h3>
-          <div class="row">
-            <button
-              v-for="f in filters"
-              :key="f.id"
-              class="chip"
-              :class="{ active: style.filter === f.id }"
-              @click="$emit('set-filter', f.id)"
-            >{{ f.name }}</button>
+          <div v-if="style.backgroundImageUrl" class="overlay-controls">
+            <div class="setting-row">
+              <span class="setting-label">遮罩颜色</span>
+              <div class="choice-group" role="group" aria-label="遮罩颜色">
+                <button class="chip" :class="{ active: style.backgroundOverlayMode !== 'light' }" @click="$emit('set-overlay-mode', 'dark')">深色</button>
+                <button class="chip" :class="{ active: style.backgroundOverlayMode === 'light' }" @click="$emit('set-overlay-mode', 'light')">白色</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">文字颜色</span>
+              <div class="choice-group" role="group" aria-label="文字颜色">
+                <button class="chip" :class="{ active: style.backgroundTextMode === 'light' }" @click="$emit('set-text-mode', 'light')">白色</button>
+                <button class="chip" :class="{ active: style.backgroundTextMode === 'dark' }" @click="$emit('set-text-mode', 'dark')">深色</button>
+              </div>
+            </div>
+            <div class="slider-wrap">
+              <span class="slider-label">遮罩强度</span>
+              <input type="range" min="0" max="0.8" step="0.05" :value="style.backgroundOverlayOpacity" @input="onOpacityChange" />
+            </div>
+            <p class="setting-hint">调整背景明暗与文字颜色，让月历内容更清晰</p>
           </div>
         </section>
 
@@ -206,20 +204,55 @@ h3 {
   border-color: #fbdcdc;
   background: #fff6f6;
 }
+.overlay-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 13px 12px 11px;
+  border-radius: 12px;
+  background: #f8f8f6;
+}
+.setting-row {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.setting-label,
+.slider-label {
+  color: #777;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.choice-group {
+  display: flex;
+  gap: 7px;
+}
+.choice-group .chip {
+  flex: 1;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 12px;
+}
+.choice-group .chip.active {
+  background: #292929;
+  color: #fff;
+  border-color: #292929;
+}
 .slider-wrap {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-top: 12px;
-  padding: 0 4px;
+  padding: 1px 2px 0;
 }
-.slider-label {
-  font-size: 12px;
-  color: #666;
-  white-space: nowrap;
-}
-.slider-wrap input {
-  flex: 1;
+.slider-wrap input { flex: 1; min-width: 0; }
+.setting-hint {
+  margin: -4px 0 0 72px;
+  color: #999;
+  font-size: 10px;
+  line-height: 1.5;
 }
 .done {
   width: 100%;

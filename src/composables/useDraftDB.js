@@ -7,7 +7,8 @@ let dbPromise = null
 
 function openDB() {
   if (dbPromise) return dbPromise
-  dbPromise = new Promise((resolve, reject) => {
+  const requestPromise = new Promise((resolve, reject) => {
+    let settled = false
     const req = indexedDB.open(DB_NAME, DB_VERSION)
     req.onupgradeneeded = () => {
       const db = req.result
@@ -15,8 +16,33 @@ function openDB() {
         db.createObjectStore(STORE, { keyPath: 'id' })
       }
     }
-    req.onsuccess = () => resolve(req.result)
-    req.onerror = () => reject(req.error)
+    req.onsuccess = () => {
+      settled = true
+      const db = req.result
+      // Safari/iPadOS 可能主动关闭空闲数据库连接；版本变化时也必须释放旧连接。
+      db.onversionchange = () => {
+        db.close()
+        dbPromise = null
+      }
+      db.onclose = () => {
+        dbPromise = null
+      }
+      resolve(db)
+    }
+    req.onerror = () => {
+      if (!settled) {
+        dbPromise = null
+        reject(req.error || new Error('无法打开本地作品存储'))
+      }
+    }
+    req.onblocked = () => {
+      dbPromise = null
+      reject(new Error('本地作品存储被其他页面占用，请关闭其他照片月历页面后重试'))
+    }
+  })
+  dbPromise = requestPromise.catch(error => {
+    dbPromise = null
+    throw error
   })
   return dbPromise
 }

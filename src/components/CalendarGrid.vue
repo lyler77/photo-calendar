@@ -8,7 +8,9 @@ defineProps({
   borderColor: { type: String, default: '#eeeeee' },
   textColor: { type: String, default: '#333333' },
   weekLabelColor: { type: String, default: '#888888' },
-  hasBgImage: { type: Boolean, default: false }
+  hasBgImage: { type: Boolean, default: false },
+  overlayMode: { type: String, default: 'dark' },
+  textMode: { type: String, default: 'light' }
 })
 defineEmits(['cell-click'])
 
@@ -21,7 +23,7 @@ const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
       v-for="(w, i) in weekLabels"
       :key="'w' + i"
       class="week-label"
-      :style="{ color: weekLabelColor }"
+      :style="{ color: weekLabelColor, textShadow: 'none' }"
     >{{ w }}</div>
     <DayCell
       v-for="(cell, i) in cells"
@@ -32,6 +34,8 @@ const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
       :border-color="borderColor"
       :text-color="textColor"
       :has-bg-image="hasBgImage"
+      :overlay-mode="overlayMode"
+      :text-mode="textMode"
       @cell-click="$emit('cell-click', $event)"
     />
   </div>

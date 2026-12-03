@@ -57,6 +57,7 @@ export const TEMPLATE_COLORS = {
   'warm-paper': ['#f5efe0', '#ede3cf', '#f0e8d8', '#e8dcc4'],
   'dark-film': ['#1a1a1a', '#232323', '#1c1f26', '#242018']
 }
+// 仅用于识别旧版本草稿中的滤镜字段；V1.3 产品界面不再提供滤镜设置，渲染统一使用原图。
 export const FILTERS = {
   original: { name: '原图', css: 'none' },
   warm: { name: '暖', css: 'sepia(0.35) saturate(1.15) brightness(1.05)' },
@@ -67,9 +68,12 @@ export function useStyle() {
   const style = reactive({
     templateId: 'minimal-white',
     backgroundColor: TEMPLATES['minimal-white'].backgroundColor,
+    // 保留旧版草稿字段，兼容已有数据；当前版本不再应用滤镜。
     filter: 'original',
     backgroundImageBlob: null,
     backgroundImageUrl: '',
+    backgroundOverlayMode: 'dark',
+    backgroundTextMode: 'light',
     backgroundOverlayOpacity: 0.5
   })
 
@@ -88,21 +92,29 @@ export function useStyle() {
     if (color) style.backgroundColor = color
   }
 
-  function setFilter(id) {
-    if (FILTERS[id]) style.filter = id
-  }
-
   async function setBackgroundImage(file) {
     if (!file) return
     const { blob } = await compressImage(file, 2000)
     if (style.backgroundImageUrl) URL.revokeObjectURL(style.backgroundImageUrl)
     style.backgroundImageBlob = blob
     style.backgroundImageUrl = URL.createObjectURL(blob)
+    style.backgroundOverlayMode = 'dark'
     style.backgroundOverlayOpacity = 0.5
   }
 
+  function setOverlayMode(mode) {
+    if (mode === 'light' || mode === 'dark') {
+      style.backgroundOverlayMode = mode
+      style.backgroundTextMode = mode === 'light' ? 'dark' : 'light'
+    }
+  }
+
+  function setTextMode(mode) {
+    if (mode === 'light' || mode === 'dark') style.backgroundTextMode = mode
+  }
+
   function setOverlayOpacity(opacity) {
-    style.backgroundOverlayOpacity = opacity
+    style.backgroundOverlayOpacity = Math.max(0, Math.min(0.8, Number(opacity) || 0))
   }
 
   function removeBackgroundImage() {
@@ -116,6 +128,16 @@ export function useStyle() {
     if (TEMPLATES[loaded.templateId]) style.templateId = loaded.templateId
     if (loaded.backgroundColor) style.backgroundColor = loaded.backgroundColor
     if (FILTERS[loaded.filter]) style.filter = loaded.filter
+    if (loaded.backgroundOverlayMode === 'light' || loaded.backgroundOverlayMode === 'dark') {
+      style.backgroundOverlayMode = loaded.backgroundOverlayMode
+    }
+    if (loaded.backgroundTextMode === 'light' || loaded.backgroundTextMode === 'dark') {
+      style.backgroundTextMode = loaded.backgroundTextMode
+    } else if (loaded.backgroundOverlayMode === 'light') {
+      style.backgroundTextMode = 'dark'
+    } else {
+      style.backgroundTextMode = 'light'
+    }
     if (loaded.backgroundOverlayOpacity !== undefined) style.backgroundOverlayOpacity = loaded.backgroundOverlayOpacity
     if (loaded.backgroundImageBlob) {
       style.backgroundImageBlob = loaded.backgroundImageBlob
@@ -129,6 +151,8 @@ export function useStyle() {
       backgroundColor: style.backgroundColor,
       filter: style.filter,
       backgroundImageBlob: style.backgroundImageBlob,
+      backgroundOverlayMode: style.backgroundOverlayMode,
+      backgroundTextMode: style.backgroundTextMode,
       backgroundOverlayOpacity: style.backgroundOverlayOpacity
     }
   }
@@ -137,8 +161,9 @@ export function useStyle() {
     style,
     applyTemplate,
     setBackgroundColor,
-    setFilter,
     setBackgroundImage,
+    setOverlayMode,
+    setTextMode,
     setOverlayOpacity,
     removeBackgroundImage,
     applyLoaded,

@@ -7,7 +7,9 @@ const props = defineProps({
   filterCss: { type: String, default: 'none' },
   borderColor: { type: String, default: '#eeeeee' },
   textColor: { type: String, default: '#333333' },
-  hasBgImage: { type: Boolean, default: false }
+  hasBgImage: { type: Boolean, default: false },
+  overlayMode: { type: String, default: 'dark' },
+  textMode: { type: String, default: 'light' }
 })
 const emit = defineEmits(['cell-click'])
 
@@ -30,7 +32,8 @@ const customStyle = computed(() => {
 
 const textStyle = computed(() => {
   if (props.photo) return {} // 有照片时强制白色
-  if (props.hasBgImage) return { color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.5)' }
+  if (props.hasBgImage && props.textMode === 'dark') return { color: '#222222', textShadow: 'none' }
+  if (props.hasBgImage) return { color: '#ffffff', textShadow: 'none' }
   return { color: props.textColor }
 })
 </script>

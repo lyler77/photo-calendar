@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, watch, onBeforeUnmount, nextTick } from 'vue'
 import CalendarGrid from './components/CalendarGrid.vue'
 import PhotoActionSheet from './components/PhotoActionSheet.vue'
 import PhotoViewer from './components/PhotoViewer.vue'
@@ -10,9 +10,10 @@ import BatchImportSheet from './components/BatchImportSheet.vue'
 import FirstUseGuide from './components/FirstUseGuide.vue'
 import { buildMonthGrid, prevMonth, nextMonth, formatDateKey } from './composables/useCalendar'
 import { usePhotos } from './composables/usePhotos'
-import { useStyle, TEMPLATES, FILTERS } from './composables/useStyle'
+import { useStyle, TEMPLATES } from './composables/useStyle'
 import { readShotTime } from './composables/useExif'
 import { renderMonth, renderYear } from './composables/useExport'
+import { useDynamicCalendar } from './composables/useDynamicCalendar'
 import { track } from './composables/useTrack'
 import { compressImage, loadBitmap } from './composables/useImage'
 
@@ -45,14 +46,26 @@ const exportLoading = ref(false)
 const exportError = ref('')
 const exportPreviewUrl = ref('')
 const exportType = ref('month')
+const dynamicVideoUrl = ref('')
+const dynamicVideoFile = ref(null)
+const dynamicCanvas = ref(null)
+const dynamicBpm = ref(120)
+const dynamicPhotosPerBeat = ref(2)
+const {
+  ready: dynamicReady, playing: dynamicPlaying, recording: dynamicRecording,
+  progress: dynamicProgress, error: dynamicError, photoCount: dynamicPhotoCount,
+  prepare: prepareDynamic, play: playDynamic, replay: replayDynamic,
+  record: recordDynamic, stop: stopDynamic
+} = useDynamicCalendar(dynamicCanvas)
 
 const snackbar = ref(null)
 const privacyVisible = ref(false)
 let snackbarTimer = null
+let dynamicShareWatchdog = null
 
 const {
-  style, applyTemplate, setBackgroundColor, setFilter,
-  setBackgroundImage, setOverlayOpacity, removeBackgroundImage,
+  style, applyTemplate, setBackgroundColor,
+  setBackgroundImage, setOverlayMode, setTextMode, setOverlayOpacity, removeBackgroundImage,
   applyLoaded, getSnapshot
 } = useStyle()
 
@@ -70,13 +83,27 @@ const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave, f
 })
 
 const currentTemplate = computed(() => TEMPLATES[style.templateId] || TEMPLATES['minimal-white'])
-const currentFilterCss = computed(() => FILTERS[style.filter]?.css || 'none')
+const currentFilterCss = 'none'
 const hasBgImage = computed(() => !!style.backgroundImageUrl)
-const themeTextColor = computed(() => hasBgImage.value ? '#ffffff' : currentTemplate.value.textColor)
-const themeSubColor = computed(() => hasBgImage.value ? 'rgba(255,255,255,0.7)' : currentTemplate.value.weekLabelColor)
+const lightBackgroundOverlay = computed(() => style.backgroundOverlayMode === 'light')
+const themeTextColor = computed(() => hasBgImage.value
+  ? (style.backgroundTextMode === 'dark' ? '#222222' : '#ffffff')
+  : currentTemplate.value.textColor)
+const themeSubColor = computed(() => hasBgImage.value
+  ? (style.backgroundTextMode === 'dark' ? 'rgba(34,34,34,0.82)' : 'rgba(255,255,255,0.9)')
+  : currentTemplate.value.weekLabelColor)
 
 const cells = computed(() => buildMonthGrid(year.value, month.value))
+function onDocumentVisibilityChange() {
+  if (document.hidden && dynamicRecording.value) {
+    stopDynamic()
+    exportError.value = '页面切到后台，视频录制已中断。请保持页面在前台，重新生成视频。'
+    track('dynamic_export_interrupted')
+  }
+}
+
 onMounted(async () => {
+  document.addEventListener('visibilitychange', onDocumentVisibilityChange)
   track('app_open')
   const loadedStyle = await init()
   if (loadedStyle) applyLoaded(loadedStyle)
@@ -90,7 +117,10 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onDocumentVisibilityChange)
+  stopDynamic()
   if (exportPreviewUrl.value) URL.revokeObjectURL(exportPreviewUrl.value)
+  if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
 })
 
 watch([year, month], () => {
@@ -101,7 +131,9 @@ watch(
   () => ({ ...style }),
   () => {
     scheduleSave()
-    document.body.style.backgroundColor = hasBgImage.value ? '#000' : style.backgroundColor
+    document.body.style.backgroundColor = hasBgImage.value
+      ? (lightBackgroundOverlay.value ? '#fff' : '#000')
+      : style.backgroundColor
   },
   { deep: true, immediate: true }
 )
@@ -404,11 +436,14 @@ function onApplyTemplate(id) {
 function onSetBackgroundColor(color) {
   return persistStyleChange(setBackgroundColor, color)
 }
-function onSetFilter(filter) {
-  return persistStyleChange(setFilter, filter)
-}
 function onSetOverlayOpacity(opacity) {
   return persistStyleChange(setOverlayOpacity, opacity)
+}
+function onSetOverlayMode(mode) {
+  return persistStyleChange(setOverlayMode, mode)
+}
+function onSetTextMode(mode) {
+  return persistStyleChange(setTextMode, mode)
 }
 function onRemoveBackgroundImage() {
   return persistStyleChange(removeBackgroundImage)
@@ -428,13 +463,13 @@ async function doGenerateExport() {
     if (exportType.value === 'month') {
       res = await renderMonth({
         year: year.value, month: month.value, cells: cells.value, photos,
-        style, template: currentTemplate.value, filterCss: currentFilterCss.value
+        style, template: currentTemplate.value, filterCss: currentFilterCss
       })
       track('export_single')
     } else {
       res = await renderYear({
         year: year.value, photos,
-        style, template: currentTemplate.value, filterCss: currentFilterCss.value,
+        style, template: currentTemplate.value, filterCss: currentFilterCss,
         layout: exportType.value === 'year-h' ? 'h' : 'v'
       })
       track(exportType.value === 'year-h' ? 'export_year_h' : 'export_year_v')
@@ -448,15 +483,167 @@ async function doGenerateExport() {
   }
 }
 
+function clearDynamicVideo() {
+  clearTimeout(dynamicShareWatchdog)
+  dynamicShareWatchdog = null
+  if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
+  dynamicVideoUrl.value = ''
+  dynamicVideoFile.value = null
+}
+
+async function prepareDynamicPreview() {
+  clearDynamicVideo()
+  exportLoading.value = true
+  exportError.value = ''
+  stopDynamic()
+  await nextTick()
+  if (!exportVisible.value || exportType.value !== 'month-video') {
+    exportLoading.value = false
+    return
+  }
+  try {
+    await prepareDynamic({
+      year: year.value, month: month.value, cells: cells.value, photos,
+      style, template: currentTemplate.value, filterCss: currentFilterCss,
+      bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value
+    })
+    if (dynamicError.value) exportError.value = dynamicError.value
+  } finally {
+    exportLoading.value = false
+  }
+}
+
 function openExport() {
   exportVisible.value = true
-  doGenerateExport()
+  if (exportType.value === 'month-video') prepareDynamicPreview()
+  else doGenerateExport()
+}
+
+function closeExport() {
+  exportVisible.value = false
+  stopDynamic()
+  clearDynamicVideo()
 }
 
 function onChangeExportType(type) {
   if (exportType.value === type) return
   exportType.value = type
-  doGenerateExport()
+  if (type === 'month-video') prepareDynamicPreview()
+  else { stopDynamic(); clearDynamicVideo(); doGenerateExport() }
+}
+
+function onPlayDynamic() {
+  playDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value }).catch(err => {
+    if (err?.message !== '播放已取消') {
+      exportError.value = err?.message || '动态预览播放失败，请重试'
+    }
+  })
+}
+
+function onReplayDynamic() {
+  replayDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+}
+
+async function onRecordDynamic() {
+  exportError.value = ''
+  clearDynamicVideo()
+  track('dynamic_export_start', { photo_count: dynamicPhotoCount.value })
+  try {
+    const blob = await recordDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+    const filename = `照片月历-${year.value}年${month.value}月.mp4`
+    dynamicVideoFile.value = new File([blob], filename, { type: 'video/mp4' })
+    dynamicVideoUrl.value = URL.createObjectURL(blob)
+    track('dynamic_export_success')
+  } catch (err) {
+    if (err?.message !== '播放已取消' && err?.message !== '视频导出已取消') {
+      exportError.value = err?.message || '视频生成失败，请重试'
+      track('dynamic_export_failure')
+    }
+  }
+}
+
+function onSaveDynamicVideo() {
+  const file = dynamicVideoFile.value
+  if (!file || !dynamicVideoUrl.value) return
+
+  const userAgent = navigator.userAgent || ''
+  const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+
+  if (isAppleMobile) {
+    if (!window.isSecureContext) {
+      showSnackbar('当前页面不是 HTTPS 安全连接，无法调用系统分享。请使用 HTTPS 地址打开。', '', null, 6000)
+      return
+    }
+    if (typeof navigator.share !== 'function') {
+      showSnackbar('当前浏览器不支持系统分享。', '下载视频', onDownloadDynamicVideo, 6000)
+      return
+    }
+
+    // iOS Safari 保存文件后，share Promise 可能一直 pending。
+    // 不用 pending 状态阻止下一次真实点击；每次点击都直接触发系统分享。
+    // 如果系统分享迟迟没有返回，提供下载兜底，但不锁定后续分享。
+    clearTimeout(dynamicShareWatchdog)
+    dynamicShareWatchdog = null
+    try {
+      const sharePromise = navigator.share({ files: [file] })
+      const watchdog = setTimeout(() => {
+        if (dynamicShareWatchdog !== watchdog) return
+        dynamicShareWatchdog = null
+        showSnackbar('系统分享暂时没有响应。如果没有成功保存，可以下载视频。', '下载视频', onDownloadDynamicVideo, 10000)
+      }, 30000)
+      dynamicShareWatchdog = watchdog
+
+      Promise.resolve(sharePromise).then(() => {
+        if (dynamicShareWatchdog === watchdog) {
+          clearTimeout(watchdog)
+          dynamicShareWatchdog = null
+        }
+        track('dynamic_video_save')
+      }).catch(err => {
+        if (dynamicShareWatchdog === watchdog) {
+          clearTimeout(watchdog)
+          dynamicShareWatchdog = null
+        }
+        if (err?.name === 'AbortError') return
+        showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 10000)
+      })
+    } catch (err) {
+      clearTimeout(dynamicShareWatchdog)
+      dynamicShareWatchdog = null
+      showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 10000)
+    }
+    return
+  }
+
+  // 桌面浏览器继续使用普通下载。
+  onDownloadDynamicVideo()
+}
+
+function onDownloadDynamicVideo() {
+  const file = dynamicVideoFile.value
+  const url = dynamicVideoUrl.value
+  if (!file || !url) return
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.name || '照片月历.mp4'
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  track('dynamic_video_download')
+  showSnackbar('已尝试下载 MP4，请在浏览器下载记录或文件中查看。')
+}
+
+function onDynamicBpmChange(value) {
+  dynamicBpm.value = Number(value)
+  prepareDynamicPreview()
+}
+
+function onDynamicPhotosPerBeatChange(value) {
+  dynamicPhotosPerBeat.value = Number(value)
+  prepareDynamicPreview()
 }
 
 function saveExport() {
@@ -511,7 +698,7 @@ function showPrivacy() {
   <div
     class="bg-overlay"
     v-if="hasBgImage"
-    :style="{ backgroundColor: `rgba(0, 0, 0, ${style.backgroundOverlayOpacity})` }"
+    :style="{ backgroundColor: `rgba(${lightBackgroundOverlay ? '255, 255, 255' : '0, 0, 0'}, ${style.backgroundOverlayOpacity})` }"
   />
 
   <div v-if="loadError" class="storage-error-mask">
@@ -531,7 +718,7 @@ function showPrivacy() {
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goNext">›</button>
     </header>
     <div v-if="!isCurrentMonth" class="today-row">
-      <button class="today-link" @click="goToday">回到本月</button>
+      <button class="today-link" :style="{ color: themeTextColor }" @click="goToday">回到本月</button>
     </div>
 
     <div v-if="monthPickerVisible" class="month-picker-mask" @click.self="cancelMonthPicker">
@@ -548,9 +735,11 @@ function showPrivacy() {
       :photos="photos"
       :filter-css="currentFilterCss"
       :border-color="currentTemplate.cellBorderColor"
-      :text-color="currentTemplate.textColor"
+      :text-color="themeTextColor"
       :week-label-color="themeSubColor"
       :has-bg-image="hasBgImage"
+      :overlay-mode="style.backgroundOverlayMode"
+      :text-mode="style.backgroundTextMode"
       @cell-click="onCellClick"
     />
 
@@ -627,9 +816,10 @@ function showPrivacy() {
       :style="style"
       @apply-template="onApplyTemplate"
       @set-bg="onSetBackgroundColor"
-      @set-filter="onSetFilter"
       @upload-bg="onUploadBg"
       @set-overlay="onSetOverlayOpacity"
+      @set-overlay-mode="onSetOverlayMode"
+      @set-text-mode="onSetTextMode"
       @remove-bg="onRemoveBackgroundImage"
       @close="styleDrawerVisible = false"
     />
@@ -640,11 +830,29 @@ function showPrivacy() {
       :preview-url="exportPreviewUrl"
       :error="exportError"
       :export-type="exportType"
+      :dynamic-ready="dynamicReady"
+      :dynamic-playing="dynamicPlaying"
+      :dynamic-recording="dynamicRecording"
+      :dynamic-progress="dynamicProgress"
+      :dynamic-photo-count="dynamicPhotoCount"
+      :dynamic-bpm="dynamicBpm"
+      :dynamic-photos-per-beat="dynamicPhotosPerBeat"
+      :dynamic-video-url="dynamicVideoUrl"
+      @change-bpm="onDynamicBpmChange"
+      @change-photos-per-beat="onDynamicPhotosPerBeatChange"
+      @play-dynamic="onPlayDynamic"
+      @replay-dynamic="onReplayDynamic"
+      @record-dynamic="onRecordDynamic"
+      @save-video="onSaveDynamicVideo"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
-      @close="exportVisible = false"
-    />
+      @close="closeExport"
+    >
+      <template #dynamic-preview>
+        <canvas ref="dynamicCanvas" width="1080" height="1440" class="dynamic-canvas" />
+      </template>
+    </ExportSheet>
 
     <PhotoActionSheet
       :visible="!!selectedDateKey"
