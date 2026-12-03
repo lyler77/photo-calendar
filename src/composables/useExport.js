@@ -158,7 +158,7 @@ export async function renderYear({
   const hasBg = !!style.backgroundImageBlob
   const lightOverlay = style.backgroundOverlayMode === 'light'
   const darkText = style.backgroundTextMode === 'dark'
-  const textColor = hasBg ? (darkText ? '#51463b' : '#ffffff') : template.textColor
+  const textColor = hasBg ? (darkText ? '#222222' : '#ffffff') : template.textColor
   ctx.fillStyle = textColor
   ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
@@ -221,7 +221,7 @@ export async function renderYear({
   }
 
   // 全年图也使用相同的底部落款
-  drawFooter(ctx, hasBg ? (darkText ? 'rgba(81,70,59,0.92)' : 'rgba(255,255,255,0.9)') : template.weekLabelColor, W, H, 32)
+  drawFooter(ctx, hasBg ? (darkText ? 'rgba(34,34,34,0.92)' : 'rgba(255,255,255,0.9)') : template.weekLabelColor, W, H, 32)
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
