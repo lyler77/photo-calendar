@@ -265,11 +265,15 @@ async function drawMonthGrid(ctx, {
       : 1
     const photoVisible = hasPhoto && opacity > 0
 
-    if (hasBg && !hasPhoto) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
-      ctx.fillRect(cx, cy, cellW, cellH)
+    if (hasBg) {
+      // 背景图模式下，照片格子不铺白底，让照片淡入时透出原背景。
+      // 没有照片的日期格子仍使用轻微半透明白底，保持原有视觉层次。
+      if (!hasPhoto) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
+        ctx.fillRect(cx, cy, cellW, cellH)
+      }
     } else {
-      ctx.fillStyle = isYearView ? '#ffffff' : (hasBg ? 'rgba(255,255,255,0.9)' : '#ffffff')
+      ctx.fillStyle = '#ffffff'
       ctx.fillRect(cx, cy, cellW, cellH)
     }
 
