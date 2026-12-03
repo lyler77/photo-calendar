@@ -14,14 +14,17 @@ defineProps({
   dynamicPhotosPerBeat: { type: Number, default: 2 },
   dynamicVideoUrl: { type: String, default: '' }
 })
-defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
+defineEmits(['close', 'save', 'save-video', 'download-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
 </script>
 
 <template>
   <Transition name="fade">
     <div v-if="visible" class="mask" @click="$emit('close')">
       <div class="sheet" @click.stop>
-        <div class="handle" />
+        <div class="sheet-topbar">
+          <div class="handle" />
+          <button class="sheet-close" type="button" aria-label="关闭导出面板" @click="$emit('close')">×</button>
+        </div>
 
         <div class="tabs">
           <button :class="{ active: exportType === 'month' }" @click="$emit('change-type', 'month')">单月图</button>
@@ -80,7 +83,10 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
               :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording"
               @click="$emit('record-dynamic')"
             >{{ dynamicRecording ? '正在生成视频…' : '生成 MP4 视频' }}</button>
-            <button v-else class="btn primary" @click="$emit('save-video')">保存视频</button>
+            <button v-else class="btn primary" @click="$emit('save-video')">系统分享 / 保存</button>
+          </div>
+          <div v-if="dynamicVideoUrl" class="actions">
+            <button class="btn" @click="$emit('download-video')">改用下载 MP4 文件</button>
           </div>
           <p class="tip">{{ dynamicRecording ? '正在实时录制，请保持页面在前台，不要切换应用。' : dynamicVideoUrl ? '视频已生成。iPhone 可点击“保存视频”，在分享菜单中选择“存储视频”。' : '视频将在当前设备本地生成，照片不会上传。' }}</p>
         </template>
@@ -100,8 +106,10 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 
 <style scoped>
 .mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 150; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 16px 16px 0 0; padding: 8px 18px calc(16px + env(safe-area-inset-bottom)); max-height: 90vh; overflow-y: auto; }
-.handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; margin: 6px auto 10px; }
+.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 0 18px calc(16px + env(safe-area-inset-bottom)); max-height: min(88vh, 760px); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet-topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; height: 38px; margin: 0 -18px 8px; padding: 0 14px; background: #fff; border-radius: 18px 18px 0 0; }
+.handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; }
+.sheet-close { position: absolute; right: 14px; top: 4px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #f2f2f0; color: #555; font: 23px/1 Arial, sans-serif; cursor: pointer; }
 .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin-bottom: 14px; background: #f2f2f2; padding: 4px; border-radius: 10px; }
 .tabs button { min-width: 0; padding: 9px 2px; border: none; background: transparent; font-size: 12px; color: #666; border-radius: 8px; cursor: pointer; white-space: nowrap; }
 .tabs button small { font-size: 9px; opacity: 0.7; }
