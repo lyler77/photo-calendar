@@ -5,8 +5,6 @@ import {
   closeBitmaps
 } from './useExport'
 
-const WIDTH = 1080
-const HEIGHT = 1440
 const FINAL_HOLD_MS = 2200
 
 export function useDynamicCalendar(canvasRef) {
@@ -25,7 +23,6 @@ export function useDynamicCalendar(canvasRef) {
   let intervalMs = 250
   let fadeMs = 150
   let totalDuration = 0
-  let frameBusy = false
   let lastElapsed = -1
   let frameConfig = null
 
@@ -45,8 +42,7 @@ export function useDynamicCalendar(canvasRef) {
     const values = {}
     orderedKeys.forEach((key, index) => {
       const start = index * intervalMs
-      const amount = Math.max(0, Math.min(1, (elapsed - start) / fadeMs))
-      values[key] = amount
+      values[key] = Math.max(0, Math.min(1, (elapsed - start) / fadeMs))
     })
     return values
   }
@@ -71,6 +67,7 @@ export function useDynamicCalendar(canvasRef) {
     ready.value = false
     error.value = ''
     progress.value = 0
+    frameConfig = null
     releaseResources()
 
     const {
@@ -79,12 +76,13 @@ export function useDynamicCalendar(canvasRef) {
     } = options || {}
 
     const prefix = `${year}-${String(month).padStart(2, '0')}-`
-    orderedKeys = Object.keys(photos || {})
+    const requestedKeys = Object.keys(photos || {})
       .filter(key => key.startsWith(prefix) && photos[key]?.blob)
       .sort((a, b) => a.localeCompare(b))
 
-    if (!orderedKeys.length) {
-      photoCount.value = 0
+    orderedKeys = requestedKeys
+    photoCount.value = requestedKeys.length
+    if (!requestedKeys.length) {
       error.value = '这个月还没有照片，添加照片后即可制作动态月历'
       return false
     }
@@ -95,42 +93,46 @@ export function useDynamicCalendar(canvasRef) {
       : 2
     intervalMs = 60000 / safeBpm / safeGroupSize
     fadeMs = Math.min(intervalMs * 0.7, 150)
-    photoCount.value = orderedKeys.length
-    totalDuration = (orderedKeys.length - 1) * intervalMs + fadeMs + FINAL_HOLD_MS
 
     try {
-      bitmaps = await loadMonthBitmaps(year, month, photos)
+      const loadedBitmaps = await loadMonthBitmaps(year, month, photos)
       if (task !== generation) {
-        releaseResources()
+        closeBitmaps(loadedBitmaps)
         return false
       }
-      orderedKeys = orderedKeys.filter(key => bitmaps[key])
+      bitmaps = loadedBitmaps
+      orderedKeys = requestedKeys.filter(key => bitmaps[key])
       photoCount.value = orderedKeys.length
       if (!orderedKeys.length) throw new Error('照片读取失败，请重新选择照片后再试')
 
+      let loadedBackground = null
       if (style?.backgroundImageBlob) {
         try {
-          backgroundBitmap = await createImageBitmap(style.backgroundImageBlob)
+          loadedBackground = await createImageBitmap(style.backgroundImageBlob)
         } catch {
-          backgroundBitmap = null
+          loadedBackground = null
         }
       }
       if (task !== generation) {
-        releaseResources()
+        closeBitmaps(loadedBitmaps)
+        loadedBackground?.close?.()
         return false
       }
+      backgroundBitmap = loadedBackground
 
-      frameConfig = {
-        year, month, cells, style, template, filterCss
-      }
+      totalDuration = (orderedKeys.length - 1) * intervalMs + fadeMs + FINAL_HOLD_MS
+      frameConfig = { year, month, cells, style, template, filterCss }
       lastElapsed = -1
       await drawAt(0)
+      if (task !== generation) return false
       ready.value = true
       return true
     } catch (err) {
-      releaseResources()
-      error.value = err?.message || '动态月历预览生成失败，请重试'
-      ready.value = false
+      if (task === generation) {
+        releaseResources()
+        error.value = err?.message || '动态月历预览生成失败，请重试'
+        ready.value = false
+      }
       return false
     }
   }
@@ -146,24 +148,21 @@ export function useDynamicCalendar(canvasRef) {
     const tick = async now => {
       if (task !== generation || !playing.value) return
       const elapsed = Math.min(totalDuration, now - startedAt)
-      if (!frameBusy && (lastElapsed < 0 || elapsed - lastElapsed >= 12 || elapsed >= totalDuration)) {
-        frameBusy = true
-        try {
-          await drawAt(elapsed)
-          lastElapsed = elapsed
-          progress.value = totalDuration ? Math.min(1, elapsed / totalDuration) : 1
-        } catch (err) {
-          error.value = err?.message || '动态预览播放失败'
-          playing.value = false
-          cancelFrame()
-        } finally {
-          frameBusy = false
-        }
+      try {
+        await drawAt(elapsed)
+        lastElapsed = elapsed
+        progress.value = totalDuration ? Math.min(1, elapsed / totalDuration) : 1
+      } catch (err) {
+        error.value = err?.message || '动态预览播放失败'
+        playing.value = false
+        cancelFrame()
+        return
       }
 
-      if (playing.value && elapsed < totalDuration) {
+      if (task !== generation || !playing.value) return
+      if (elapsed < totalDuration) {
         frameId = requestAnimationFrame(tick)
-      } else if (playing.value) {
+      } else {
         playing.value = false
         progress.value = 1
         frameId = 0
@@ -173,14 +172,17 @@ export function useDynamicCalendar(canvasRef) {
     frameId = requestAnimationFrame(tick)
   }
 
-  function replay() {
+  async function replay() {
     if (!ready.value) return
     cancelFrame()
     playing.value = false
     progress.value = 0
-    drawAt(0).then(() => play()).catch(err => {
+    try {
+      await drawAt(0)
+      play()
+    } catch (err) {
       error.value = err?.message || '动态预览播放失败'
-    })
+    }
   }
 
   function stop() {
