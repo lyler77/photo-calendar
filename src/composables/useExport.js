@@ -19,7 +19,44 @@ export async function renderMonth({
   const ctx = canvas.getContext('2d')
   ctx.scale(SCALE, SCALE)
 
-  await drawBackground(ctx, style, template, W, H)
+  const bitmaps = await loadMonthBitmaps(year, month, photos)
+
+  try {
+    await drawMonthFrame(ctx, {
+      year,
+      month,
+      cells,
+      bitmaps,
+      style,
+      template,
+      filterCss
+    })
+  } finally {
+    closeBitmaps(bitmaps)
+  }
+
+  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
+  if (!blob) throw new Error('导出失败，请重试')
+  return { blob, width: W * SCALE, height: H * SCALE }
+}
+
+/**
+ * Draws the complete single-month calendar into a logical 1080x1440 canvas.
+ * The caller controls the canvas backing resolution through the context scale.
+ * photoOpacities is optional; omitted means the original fully-visible behavior.
+ */
+export async function drawMonthFrame(ctx, {
+  year,
+  month,
+  cells,
+  bitmaps,
+  style,
+  template,
+  filterCss,
+  photoOpacities,
+  backgroundBitmap
+}) {
+  await drawBackground(ctx, style, template, W, H, backgroundBitmap)
 
   const hasBg = !!style.backgroundImageBlob
   const textColor = hasBg ? '#ffffff' : template.textColor
@@ -35,10 +72,7 @@ export async function renderMonth({
   const pad = 60
   const cols = 7
   const cellTotalW = (W - pad * 2) / cols
-  const gap = 8
-  const cellW = cellTotalW - gap
-  const cellH = cellW
-  
+
   // 2. 星期和网格紧凑跟随标题
   const weekTop = 250
   const gridTop = 290
@@ -53,8 +87,6 @@ export async function renderMonth({
     ctx.fillText(w, pad + cellTotalW * i + cellTotalW / 2, weekTop)
   })
 
-  const bitmaps = await loadBitmapsForMonth(year, month, photos)
-
   await drawMonthGrid(ctx, {
     x: pad,
     y: gridTop,
@@ -64,17 +96,33 @@ export async function renderMonth({
     template,
     hasBg,
     filterCss,
-    isYearView: false
+    isYearView: false,
+    photoOpacities
   })
-
-  Object.values(bitmaps).forEach(b => b.close?.())
 
   // 底部落款：弱化显示，不抢照片主体
   drawFooter(ctx, subTextColor, W, H, 24)
+}
 
-  const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
-  if (!blob) throw new Error('导出失败，请重试')
-  return { blob, width: W * SCALE, height: H * SCALE }
+/**
+ * Loads one month's photo bitmaps. The caller owns their lifecycle and must
+ * close them after preview/export has finished or has been cancelled.
+ */
+export async function loadMonthBitmaps(year, month, photos) {
+  const bitmaps = {}
+  const prefix = `${year}-${String(month).padStart(2, '0')}`
+  await Promise.all(
+    Object.entries(photos)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(async ([key, p]) => {
+        try { bitmaps[key] = await createImageBitmap(p.blob) } catch (e) {}
+      })
+  )
+  return bitmaps
+}
+
+export function closeBitmaps(bitmaps) {
+  Object.values(bitmaps || {}).forEach(bitmap => bitmap.close?.())
 }
 
 export async function renderYear({
@@ -131,22 +179,24 @@ export async function renderYear({
 
     // 获取当月数据
     const yearData = buildMonthGrid(year, m)
-    const bitmaps = await loadBitmapsForMonth(year, m, photos)
+    const bitmaps = await loadMonthBitmaps(year, m, photos)
 
-    // 绘制单月网格，隐藏星期标签以节省空间
-    await drawMonthGrid(ctx, {
-      x: x + 16,
-      y: y + 60,
-      w: cardW - 32,
-      cells: yearData,
-      bitmaps,
-      template,
-      hasBg,
-      filterCss,
-      isYearView: true // 全年视图不画星期标签
-    })
-
-    Object.values(bitmaps).forEach(b => b.close?.())
+    try {
+      // 绘制单月网格，隐藏星期标签以节省空间
+      await drawMonthGrid(ctx, {
+        x: x + 16,
+        y: y + 60,
+        w: cardW - 32,
+        cells: yearData,
+        bitmaps,
+        template,
+        hasBg,
+        filterCss,
+        isYearView: true
+      })
+    } finally {
+      closeBitmaps(bitmaps)
+    }
   }
 
   // 全年图也使用相同的底部落款
@@ -171,14 +221,18 @@ function drawFooter(ctx, color, width, height, fontSize) {
   ctx.restore()
 }
 
-async function drawBackground(ctx, style, template, w, h) {
+async function drawBackground(ctx, style, template, w, h, backgroundBitmap) {
   const hasBg = !!style.backgroundImageBlob
   if (hasBg) {
-    try {
-      const bgBmp = await createImageBitmap(style.backgroundImageBlob)
-      drawCover(ctx, bgBmp, 0, 0, w, h)
-      bgBmp.close()
-    } catch (e) {}
+    if (backgroundBitmap) {
+      drawCover(ctx, backgroundBitmap, 0, 0, w, h)
+    } else {
+      try {
+        const bgBmp = await createImageBitmap(style.backgroundImageBlob)
+        drawCover(ctx, bgBmp, 0, 0, w, h)
+        bgBmp.close()
+      } catch (e) {}
+    }
     ctx.fillStyle = `rgba(0, 0, 0, ${style.backgroundOverlayOpacity ?? 0.5})`
     ctx.fillRect(0, 0, w, h)
   } else {
@@ -187,21 +241,9 @@ async function drawBackground(ctx, style, template, w, h) {
   }
 }
 
-async function loadBitmapsForMonth(year, month, photos) {
-  const bitmaps = {}
-  const prefix = `${year}-${String(month).padStart(2, '0')}`
-  await Promise.all(
-    Object.entries(photos)
-      .filter(([key]) => key.startsWith(prefix))
-      .map(async ([key, p]) => {
-        try { bitmaps[key] = await createImageBitmap(p.blob) } catch (e) {}
-      })
-  )
-  return bitmaps
-}
-
 async function drawMonthGrid(ctx, {
-  x, y, w, cells, bitmaps, template, hasBg, filterCss, isYearView
+  x, y, w, cells, bitmaps, template, hasBg, filterCss, isYearView,
+  photoOpacities
 }) {
   const cols = 7
   const cellTotalW = w / cols
@@ -218,6 +260,10 @@ async function drawMonthGrid(ctx, {
     const cx = x + col * cellTotalW + gap / 2
     const cy = y + row * (cellH + gap)
     const hasPhoto = !!bitmaps[cell.dateKey]
+    const opacity = hasPhoto && photoOpacities
+      ? Math.max(0, Math.min(1, Number(photoOpacities[cell.dateKey] ?? 0)))
+      : 1
+    const photoVisible = hasPhoto && opacity > 0
 
     if (hasBg && !hasPhoto) {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.15)'
@@ -240,12 +286,13 @@ async function drawMonthGrid(ctx, {
       }
     }
 
-    if (hasPhoto) {
+    if (photoVisible) {
       const bmp = bitmaps[cell.dateKey]
       ctx.save()
       ctx.beginPath()
       ctx.rect(cx, cy, cellW, cellH)
       ctx.clip()
+      ctx.globalAlpha = opacity
       if (filterCss && filterCss !== 'none') { ctx.filter = filterCss }
       drawCover(ctx, bmp, cx, cy, cellW, cellH)
       ctx.restore()
@@ -256,7 +303,7 @@ async function drawMonthGrid(ctx, {
       ctx.font = '20px -apple-system, "PingFang SC", sans-serif'
       ctx.textAlign = 'left'
       ctx.textBaseline = 'top'
-      if (hasPhoto) {
+      if (photoVisible) {
         ctx.fillStyle = '#ffffff'
         ctx.shadowColor = 'rgba(0,0,0,0.65)'
         ctx.shadowBlur = 4
