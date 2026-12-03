@@ -813,7 +813,6 @@ function showPrivacy() {
       @replay-dynamic="onReplayDynamic"
       @record-dynamic="onRecordDynamic"
       @save-video="onSaveDynamicVideo"
-      @download-video="onDownloadDynamicVideo"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
