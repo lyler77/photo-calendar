@@ -87,7 +87,16 @@ const themeTextColor = computed(() => hasBgImage.value ? '#ffffff' : currentTemp
 const themeSubColor = computed(() => hasBgImage.value ? 'rgba(255,255,255,0.7)' : currentTemplate.value.weekLabelColor)
 
 const cells = computed(() => buildMonthGrid(year.value, month.value))
+function onDocumentVisibilityChange() {
+  if (document.hidden && dynamicRecording.value) {
+    stopDynamic()
+    exportError.value = '页面切到后台，视频录制已中断。请保持页面在前台，重新生成视频。'
+    track('dynamic_export_interrupted')
+  }
+}
+
 onMounted(async () => {
+  document.addEventListener('visibilitychange', onDocumentVisibilityChange)
   track('app_open')
   const loadedStyle = await init()
   if (loadedStyle) applyLoaded(loadedStyle)
@@ -101,6 +110,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  document.removeEventListener('visibilitychange', onDocumentVisibilityChange)
   stopDynamic()
   if (exportPreviewUrl.value) URL.revokeObjectURL(exportPreviewUrl.value)
   if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
