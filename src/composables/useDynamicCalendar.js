@@ -277,6 +277,9 @@ export function useDynamicCalendar(canvasRef) {
         }
         recorder.onerror = event => {
           reject(event.error || new Error('视频录制失败，请重试'))
+          if (recorder.state !== 'inactive') {
+            try { recorder.stop() } catch {}
+          }
         }
         recorder.onstop = () => {
           if (task !== generation) {
