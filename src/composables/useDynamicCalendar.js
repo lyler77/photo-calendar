@@ -280,6 +280,10 @@ export function useDynamicCalendar(canvasRef) {
     let chunks = []
 
     try {
+      // 确保录制开始前，画布已绘制完整月历的首帧。
+      await drawAt(0)
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+
       stream = canvas.captureStream(FRAME_RATE)
       recorder = new MediaRecorder(stream, { mimeType })
       activeStream = stream
