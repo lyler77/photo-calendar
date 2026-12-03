@@ -69,7 +69,11 @@ export async function drawMonthFrame(ctx, {
   ctx.font = '600 56px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.shadowColor = hasBg ? (darkText ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)') : 'transparent'
+  ctx.shadowBlur = hasBg ? 5 : 0
   ctx.fillText(`${year} 年 ${month} 月`, W / 2, 150)
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
 
   const pad = 60
   const cols = 7
@@ -85,9 +89,13 @@ export async function drawMonthFrame(ctx, {
   ctx.font = '28px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.shadowColor = hasBg ? (darkText ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)') : 'transparent'
+  ctx.shadowBlur = hasBg ? 4 : 0
   weekLabels.forEach((w, i) => {
     ctx.fillText(w, pad + cellTotalW * i + cellTotalW / 2, weekTop)
   })
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
 
   await drawMonthGrid(ctx, {
     x: pad,
@@ -155,7 +163,11 @@ export async function renderYear({
   ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.shadowColor = hasBg ? (darkText ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)') : 'transparent'
+  ctx.shadowBlur = hasBg ? 5 : 0
   ctx.fillText(`${year} 年 照片月历`, W / 2, 80)
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
 
   const cols = isH ? 4 : 3
   const rows = isH ? 3 : 4
@@ -226,6 +238,8 @@ function drawFooter(ctx, color, width, height, fontSize) {
   ctx.font = `400 ${fontSize}px -apple-system, "PingFang SC", sans-serif`
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
+  ctx.shadowColor = color.includes('81,70,59') ? 'rgba(255,255,255,0.55)' : (color.includes('255,255,255') ? 'rgba(0,0,0,0.55)' : 'transparent')
+  ctx.shadowBlur = 4
   ctx.fillText('一日一图 · 照片月历', width / 2, height - 36)
   ctx.restore()
 }
