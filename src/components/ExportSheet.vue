@@ -90,7 +90,7 @@ defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photo
 .preview-wrap { display: flex; align-items: center; justify-content: center; min-height: 220px; max-height: 50vh; background: #f7f7f7; border-radius: 10px; padding: 8px; overflow: hidden; }
 .video-preview-wrap { padding: 0; background: #f7f7f7; }
 .preview-img { max-width: 100%; max-height: 50vh; object-fit: contain; border-radius: 6px; }
-.dynamic-canvas { display: block; width: auto; max-width: 100%; max-height: 50vh; height: auto; aspect-ratio: 3 / 4; object-fit: contain; }
+:slotted(.dynamic-canvas) { display: block; width: auto; max-width: 100%; max-height: 50vh; height: auto; aspect-ratio: 3 / 4; object-fit: contain; }
 .loading, .error { font-size: 14px; color: #888; padding: 60px 0; }
 .error { color: #e54; text-align: center; padding: 24px; }
 .tip-warn { text-align: center; font-size: 12px; color: #e88f00; margin: 8px 0 0; }
