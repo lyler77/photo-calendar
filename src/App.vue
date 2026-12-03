@@ -484,6 +484,8 @@ async function doGenerateExport() {
 }
 
 function clearDynamicVideo() {
+  clearTimeout(dynamicShareWatchdog)
+  dynamicShareWatchdog = null
   if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
   dynamicVideoUrl.value = ''
   dynamicVideoFile.value = null
