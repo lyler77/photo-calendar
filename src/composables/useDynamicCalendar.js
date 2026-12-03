@@ -277,6 +277,8 @@ export function useDynamicCalendar(canvasRef) {
         }
         recorder.onerror = event => {
           reject(event.error || new Error('视频录制失败，请重试'))
+          playing.value = false
+          cancelFrame()
           if (recorder.state !== 'inactive') {
             try { recorder.stop() } catch {}
           }
@@ -296,12 +298,17 @@ export function useDynamicCalendar(canvasRef) {
           }
         }
       })
+      const settledResult = result.then(
+        blob => ({ blob }),
+        err => ({ error: err })
+      )
 
       recorder.start(250)
       await play(options)
       if (recorder.state !== 'inactive') recorder.stop()
-      const blob = await result
-      return blob
+      const outcome = await settledResult
+      if (outcome.error) throw outcome.error
+      return outcome.blob
     } catch (err) {
       if (recorder && recorder.state !== 'inactive') {
         try { recorder.stop() } catch {}
