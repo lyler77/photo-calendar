@@ -556,13 +556,11 @@ function onSaveDynamicVideo() {
   const userAgent = navigator.userAgent || ''
   const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
-  const canShareFiles = typeof navigator.share === 'function' && (
-    isAppleMobile ||
-    typeof navigator.canShare !== 'function' ||
-    navigator.canShare({ files: [file] })
-  )
 
-  if (canShareFiles) {
+  // 只要浏览器提供 Web Share API，就直接在本次点击的同步调用栈中尝试分享。
+  // 不用 canShare({ files }) 预判：iOS 对新生成的 File 有时会给出不稳定结果，
+  // 预判为 false 会绕过系统分享，直接落入下载分支。
+  if (typeof navigator.share === 'function') {
     let sharePromise
     try {
       // 必须在点击事件的同步调用栈中直接触发，不能在此之前 await 任何异步操作。
