@@ -197,7 +197,8 @@ export async function renderYear({
         template,
         hasBg,
         filterCss,
-        isYearView: true
+        isYearView: true,
+        overlayMode: style.backgroundOverlayMode
       })
     } finally {
       closeBitmaps(bitmaps)
