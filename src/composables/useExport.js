@@ -186,7 +186,7 @@ export async function renderYear({
 
     // 画月份背景卡片
     ctx.fillStyle = hasBg
-      ? (overlayMode === 'light' ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.12)')
+      ? (lightOverlay ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.12)')
       : (style.backgroundColor === '#ffffff' ? '#fcfcfc' : style.backgroundColor)
     ctx.fillRect(x, y, cardW, cardH)
 
