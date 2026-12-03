@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, onMounted, watch, onBeforeUnmount, nextTick } from 'vue'
 import CalendarGrid from './components/CalendarGrid.vue'
 import PhotoActionSheet from './components/PhotoActionSheet.vue'
 import PhotoViewer from './components/PhotoViewer.vue'
@@ -13,6 +13,7 @@ import { usePhotos } from './composables/usePhotos'
 import { useStyle, TEMPLATES, FILTERS } from './composables/useStyle'
 import { readShotTime } from './composables/useExif'
 import { renderMonth, renderYear } from './composables/useExport'
+import { useDynamicCalendar } from './composables/useDynamicCalendar'
 import { track } from './composables/useTrack'
 import { compressImage, loadBitmap } from './composables/useImage'
 
@@ -45,6 +46,14 @@ const exportLoading = ref(false)
 const exportError = ref('')
 const exportPreviewUrl = ref('')
 const exportType = ref('month')
+const dynamicCanvas = ref(null)
+const dynamicBpm = ref(120)
+const dynamicPhotosPerBeat = ref(2)
+const {
+  ready: dynamicReady, playing: dynamicPlaying, progress: dynamicProgress,
+  error: dynamicError, photoCount: dynamicPhotoCount,
+  prepare: prepareDynamic, play: playDynamic, replay: replayDynamic, stop: stopDynamic
+} = useDynamicCalendar(dynamicCanvas)
 
 const snackbar = ref(null)
 const privacyVisible = ref(false)
@@ -90,6 +99,7 @@ onMounted(async () => {
 })
 
 onBeforeUnmount(() => {
+  stopDynamic()
   if (exportPreviewUrl.value) URL.revokeObjectURL(exportPreviewUrl.value)
 })
 
@@ -448,15 +458,49 @@ async function doGenerateExport() {
   }
 }
 
+async function prepareDynamicPreview() {
+  exportLoading.value = true
+  exportError.value = ''
+  stopDynamic()
+  await nextTick()
+  try {
+    await prepareDynamic({
+      year: year.value, month: month.value, cells: cells.value, photos,
+      style, template: currentTemplate.value, filterCss: currentFilterCss.value,
+      bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value
+    })
+    if (dynamicError.value) exportError.value = dynamicError.value
+  } finally {
+    exportLoading.value = false
+  }
+}
+
 function openExport() {
   exportVisible.value = true
-  doGenerateExport()
+  if (exportType.value === 'month-video') prepareDynamicPreview()
+  else doGenerateExport()
+}
+
+function closeExport() {
+  exportVisible.value = false
+  stopDynamic()
 }
 
 function onChangeExportType(type) {
   if (exportType.value === type) return
   exportType.value = type
-  doGenerateExport()
+  if (type === 'month-video') prepareDynamicPreview()
+  else { stopDynamic(); doGenerateExport() }
+}
+
+function onDynamicBpmChange(value) {
+  dynamicBpm.value = Number(value)
+  prepareDynamicPreview()
+}
+
+function onDynamicPhotosPerBeatChange(value) {
+  dynamicPhotosPerBeat.value = Number(value)
+  prepareDynamicPreview()
 }
 
 function saveExport() {
@@ -640,11 +684,25 @@ function showPrivacy() {
       :preview-url="exportPreviewUrl"
       :error="exportError"
       :export-type="exportType"
+      :dynamic-ready="dynamicReady"
+      :dynamic-playing="dynamicPlaying"
+      :dynamic-progress="dynamicProgress"
+      :dynamic-photo-count="dynamicPhotoCount"
+      :dynamic-bpm="dynamicBpm"
+      :dynamic-photos-per-beat="dynamicPhotosPerBeat"
+      @change-bpm="onDynamicBpmChange"
+      @change-photos-per-beat="onDynamicPhotosPerBeat"
+      @play-dynamic="playDynamic"
+      @replay-dynamic="replayDynamic"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
-      @close="exportVisible = false"
-    />
+      @close="closeExport"
+    >
+      <template #dynamic-preview>
+        <canvas ref="dynamicCanvas" width="1080" height="1440" class="dynamic-canvas" />
+      </template>
+    </ExportSheet>
 
     <PhotoActionSheet
       :visible="!!selectedDateKey"
