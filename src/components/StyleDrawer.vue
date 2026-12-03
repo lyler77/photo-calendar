@@ -6,7 +6,7 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   style: { type: Object, required: true }
 })
-const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'close'])
+const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'set-overlay-mode', 'close'])
 
 const templates = SELECTABLE_TEMPLATES.map(id => ({ id, ...TEMPLATES[id] }))
 const filters = Object.entries(FILTERS).map(([id, f]) => ({ id, ...f }))
@@ -73,14 +73,15 @@ function onOpacityChange(e) {
             </template>
           </div>
           
-          <div v-if="style.backgroundImageUrl" class="slider-wrap">
-            <span class="slider-label">遮罩深浅</span>
-            <input 
-              type="range" 
-              min="0" max="0.8" step="0.05" 
-              :value="style.backgroundOverlayOpacity" 
-              @input="onOpacityChange"
-            />
+          <div v-if="style.backgroundImageUrl" class="overlay-controls">
+            <div class="overlay-mode" role="group" aria-label="背景遮罩颜色">
+              <button class="chip" :class="{ active: style.backgroundOverlayMode !== 'light' }" @click="$emit('set-overlay-mode', 'dark')">深色</button>
+              <button class="chip" :class="{ active: style.backgroundOverlayMode === 'light' }" @click="$emit('set-overlay-mode', 'light')">浅暖色</button>
+            </div>
+            <div class="slider-wrap">
+              <span class="slider-label">遮罩强度</span>
+              <input type="range" min="0" max="0.8" step="0.05" :value="style.backgroundOverlayOpacity" @input="onOpacityChange" />
+            </div>
           </div>
         </section>
 
@@ -206,6 +207,9 @@ h3 {
   border-color: #fbdcdc;
   background: #fff6f6;
 }
+.overlay-controls { margin-top: 12px; }
+.overlay-mode { display: flex; gap: 8px; }
+.overlay-mode .chip { flex: 1; }
 .slider-wrap {
   display: flex;
   align-items: center;
