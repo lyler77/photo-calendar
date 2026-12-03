@@ -12,6 +12,9 @@ h1{font-size:21px;font-weight:600;margin:4px 0 8px}.intro{font-size:13px;line-he
 canvas{display:block;width:min(100%,360px);height:auto;margin:0 auto;background:#fff;border-radius:6px}
 button,a.download{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border:0;border-radius:24px;background:#292824;color:white;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
 button:disabled{opacity:.45;cursor:default}.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+.control{display:flex;flex-direction:column;gap:6px;font-size:12px;color:#77746c}
+select{width:100%;min-height:42px;padding:0 12px;border:1px solid #e4dfd5;border-radius:10px;background:#fffefa;color:#292824;font:inherit;font-size:14px}
 #status{font-size:13px;line-height:1.7;color:#5f5b52;white-space:pre-wrap;margin-top:12px}
 video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:10px}
 .meta{font-size:12px;color:#77746c;line-height:1.8;overflow-wrap:anywhere}
@@ -20,9 +23,17 @@ video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:
 </head>
 <body><main class="wrap">
 <h1>动态月历 · 视频导出验证</h1>
-<p class="intro">这是独立技术测试页，不会读取或修改正式月历草稿。它用模拟照片测试浏览器能否把 Canvas 动画录制为视频、回放并下载。</p>
+<p class="intro">这是独立技术测试页，不会读取或修改正式月历草稿。照片按日期顺序连续出现，并按 BPM 与每拍照片数计算入场间隔，用来比较节拍式动画效果及 MP4 导出。</p>
 <section class="panel">
 <div><span class="pill">Canvas 1080 × 1440</span><span class="pill">30 fps</span><span class="pill">H.264 / MP4 优先</span></div>
+<div class="controls">
+<label class="control">音乐速度（BPM）
+<select id="bpm"><option value="90">90 BPM</option><option value="100">100 BPM</option><option value="110">110 BPM</option><option value="120" selected>120 BPM</option><option value="128">128 BPM</option><option value="140">140 BPM</option></select>
+</label>
+<label class="control">每拍连续出现照片数
+<select id="photosPerBeat"><option value="2" selected>每拍 2 张</option><option value="3">每拍 3 张</option><option value="4">每拍 4 张</option></select>
+</label>
+</div>
 <canvas id="stage" width="1080" height="1440"></canvas>
 <div class="actions"><button id="record">录制并导出测试视频</button><button id="reset" type="button">重置画面</button></div>
 <div id="status">正在检测浏览器能力…</div>
@@ -32,7 +43,7 @@ video{display:block;width:100%;margin-top:14px;background:#171717;border-radius:
 </section>
 <section class="panel meta">
 <strong>请重点观察</strong>
-<p>1. 是否能正常生成视频；2. 视频能否在页面内播放；3. 文件类型是否为 video/mp4；4. 下载后能否在系统相册/文件中打开；5. 录制过程中页面是否卡顿或中断。</p>
+<p>1. 分别测试每拍 2、3、4 张，比较节奏是否自然；2. 可切换 BPM，观察照片入场间隔变化；3. 视频能否正常播放并保存；4. 实际 MIME 是否为 video/mp4；5. 录制过程中页面是否卡顿或中断。</p>
 <p>iPhone 请使用 Safari 打开本页面测试。若下载按钮不能直接保存，可尝试长按视频或通过系统分享菜单保存，并记录实际行为。</p>
 </section>
 </main>
@@ -88,6 +99,7 @@ function refreshDiagnostics(extra=''){
     'navigator.share：'+(typeof navigator.share),
     'navigator.canShare：'+(typeof navigator.canShare),
     '分享按钮点击次数：'+shareClickCount,
+    '当前节拍设置：'+document.querySelector('#bpm').value+' BPM / 每拍 '+document.querySelector('#photosPerBeat').value+' 张',
     extra
   ].filter(Boolean).join('\\n');
 }
@@ -112,16 +124,23 @@ recordBtn.addEventListener('click',async()=>{
     recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
     const stopped=new Promise((resolve,reject)=>{recorder.onstop=resolve;recorder.onerror=e=>reject(e.error||new Error('录制过程出错'))});
     recorder.start(250);
-    statusEl.textContent='开始录制…\n实际 MIME：'+recorder.mimeType;
-    for(let i=0;i<photos.length;i++){
-      const start=performance.now();
-      while(performance.now()-start<500){
-        const p=Math.min(1,(performance.now()-start)/500);
-        draw(i,p);await sleep(33);
-      }
-      draw(i,1);await sleep(200);
+    const bpm=Number(document.querySelector('#bpm').value);
+    const photosPerBeat=Number(document.querySelector('#photosPerBeat').value);
+    const photoInterval=60000/bpm/photosPerBeat;
+    const fadeDuration=Math.min(150,photoInterval*0.7);
+    const animationDuration=(photos.length-1)*photoInterval+fadeDuration;
+    statusEl.textContent='开始录制…\\n实际 MIME：'+recorder.mimeType+'\\n节拍：'+bpm+' BPM，每拍 '+photosPerBeat+' 张\\n照片入场间隔：'+photoInterval.toFixed(1)+'ms；淡入：'+fadeDuration.toFixed(1)+'ms';
+    const animationStart=performance.now();
+    while(performance.now()-animationStart<animationDuration){
+      const elapsed=performance.now()-animationStart;
+      const photoIndex=Math.min(photos.length-1,Math.floor(elapsed/photoInterval));
+      const withinPhoto=elapsed-photoIndex*photoInterval;
+      const progress=Math.min(1,withinPhoto/fadeDuration);
+      draw(photoIndex,progress);
+      await sleep(1000/30);
     }
-    draw(photos.length-1,1);await sleep(2200);
+    draw(photos.length-1,1);
+    await sleep(2200);
     recorder.stop();await stopped;
     stream.getTracks().forEach(t=>t.stop());
     const blob=new Blob(chunks,{type:recorder.mimeType||support.mime||'application/octet-stream'});
@@ -135,6 +154,8 @@ recordBtn.addEventListener('click',async()=>{
       '实际 MIME：'+(recorder.mimeType||'浏览器未返回'),
       '文件大小：'+(blob.size/1024/1024).toFixed(2)+' MB',
       '文件扩展名：.'+ext,
+      '节拍设置：'+document.querySelector('#bpm').value+' BPM，每拍 '+document.querySelector('#photosPerBeat').value+' 张',
+      '照片入场间隔：'+(60000/Number(document.querySelector('#bpm').value)/Number(document.querySelector('#photosPerBeat').value)).toFixed(1)+'ms',
       '视频时长：约 '+(video.duration&&isFinite(video.duration)?video.duration.toFixed(1):'待播放后确认')+' 秒',
       ext==='mp4'?'结果：获得 MP4，继续验证系统保存与第三方平台导入。':'结果：当前录制输出不是 MP4，不能视为满足最终分享要求。'
     ].join('\n');
