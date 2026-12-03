@@ -14,7 +14,7 @@ defineProps({
   dynamicPhotosPerBeat: { type: Number, default: 2 },
   dynamicVideoUrl: { type: String, default: '' }
 })
-defineEmits(['close', 'save', 'save-video', 'download-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
+defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
 </script>
 
 <template>
@@ -84,9 +84,6 @@ defineEmits(['close', 'save', 'save-video', 'download-video', 'copy', 'change-ty
               @click="$emit('record-dynamic')"
             >{{ dynamicRecording ? '正在生成视频…' : '生成 MP4 视频' }}</button>
             <button v-else class="btn primary" @click="$emit('save-video')">系统分享 / 保存</button>
-          </div>
-          <div v-if="dynamicVideoUrl" class="actions">
-            <button class="btn" @click="$emit('download-video')">改用下载 MP4 文件</button>
           </div>
           <p class="tip">{{ dynamicRecording ? '正在实时录制，请保持页面在前台，不要切换应用。' : dynamicVideoUrl ? '视频已生成。iPhone 可点击“保存视频”，在分享菜单中选择“存储视频”。' : '视频将在当前设备本地生成，照片不会上传。' }}</p>
         </template>
