@@ -163,8 +163,8 @@ export async function renderYear({
   ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  ctx.shadowColor = hasBg ? (darkText ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.55)') : 'transparent'
-  ctx.shadowBlur = hasBg ? 5 : 0
+  ctx.shadowColor = 'transparent'
+  ctx.shadowBlur = 0
   ctx.fillText(`${year} 年 照片月历`, W / 2, 80)
   ctx.shadowColor = 'transparent'
   ctx.shadowBlur = 0
