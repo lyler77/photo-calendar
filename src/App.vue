@@ -549,22 +549,6 @@ async function onRecordDynamic() {
   }
 }
 
-// iOS Safari 在“存储到照片”后可能不结束 share() Promise，导致同一
-// browsing context 后续分享永久被拒绝。每次分享使用独立 iframe context；
-// 下一次点击时清理上一次未结束的 context。
-let pendingShareFrames = []
-
-function createShareFrame() {
-  const frame = document.createElement('iframe')
-  frame.setAttribute('allow', 'web-share')
-  frame.setAttribute('aria-hidden', 'true')
-  frame.tabIndex = -1
-  frame.style.cssText = 'position:fixed;width:0;height:0;border:0;opacity:0;pointer-events:none'
-  frame.src = 'about:blank'
-  document.body.appendChild(frame)
-  return frame
-}
-
 function onSaveDynamicVideo() {
   const file = dynamicVideoFile.value
   if (!file || !dynamicVideoUrl.value) return
@@ -573,66 +557,39 @@ function onSaveDynamicVideo() {
   const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
-  if (isAppleMobile && typeof navigator.share === 'function') {
-    // 用户能再次点击保存，说明上一轮系统分享界面已经退出；
-    // 清理可能因 WebKit 缺陷而一直 pending 的旧 iframe。
-    pendingShareFrames.forEach(frame => frame.remove())
-    pendingShareFrames = []
-
-    const frame = createShareFrame()
-    pendingShareFrames.push(frame)
-    const frameNavigator = frame.contentWindow?.navigator
-
-    if (typeof frameNavigator?.share !== 'function') {
-      frame.remove()
-      pendingShareFrames = pendingShareFrames.filter(item => item !== frame)
-      showSnackbar('当前 Safari 暂不支持文件分享，请使用页面下方的下载入口。', '', null, 6000)
+  if (isAppleMobile) {
+    if (!window.isSecureContext) {
+      showSnackbar('当前页面不是 HTTPS 安全连接，无法调用系统分享。请使用 HTTPS 地址打开。', '', null, 6000)
+      return
+    }
+    if (typeof navigator.share !== 'function') {
+      showSnackbar('当前浏览器不支持系统分享。', '下载视频', onDownloadDynamicVideo, 6000)
       return
     }
 
+    // 必须直接在用户点击的同步调用栈中调用顶层 navigator.share。
+    // 不使用 iframe，也不在调用前 await / fetch / canShare 预检查。
     try {
-      // 只传文件，不附加 title/text，减少部分 iOS 版本的兼容性问题。
-      // 必须在用户点击的同步调用栈内直接调用。
-      const sharePromise = frameNavigator.share.call(frameNavigator, { files: [file] })
-      sharePromise
-        .then(() => track('dynamic_video_save'))
-        .catch(err => {
+      const sharePromise = navigator.share({ files: [file] })
+      Promise.resolve(sharePromise).then(
+        () => track('dynamic_video_save'),
+        err => {
+          // 用户主动关闭系统分享菜单不算故障；其他失败才提供原有下载备用操作。
           if (err?.name !== 'AbortError') {
-            showSnackbar('系统分享暂时失败，请使用页面下方的下载入口。', '', null, 6000)
+            showSnackbar('系统分享失败，可以重试或下载视频。', '下载视频', onDownloadDynamicVideo, 6000)
           }
-        })
-        .finally(() => {
-          frame.remove()
-          pendingShareFrames = pendingShareFrames.filter(item => item !== frame)
-        })
+        }
+      )
     } catch (err) {
-      frame.remove()
-      pendingShareFrames = pendingShareFrames.filter(item => item !== frame)
       if (err?.name !== 'AbortError') {
-        showSnackbar('无法打开系统分享菜单，请使用页面下方的下载入口。', '', null, 6000)
+        showSnackbar('系统分享暂时无法打开，可以重试或下载视频。', '下载视频', onDownloadDynamicVideo, 6000)
       }
     }
     return
   }
 
-  if (isAppleMobile) {
-    if (!window.isSecureContext) {
-      showSnackbar('当前测试地址为 HTTP，iPhone 无法调用系统分享。请使用 HTTPS 地址打开后再保存。', '', null, 6000)
-    } else {
-      showSnackbar('当前浏览器不支持文件分享，请使用页面下方的下载入口。', '', null, 6000)
-    }
-    return
-  }
-
-  // 其他浏览器使用普通文件下载，不要求支持 Web Share API。
-  const link = document.createElement('a')
-  link.href = dynamicVideoUrl.value
-  link.download = file.name || '照片月历.mp4'
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  track('dynamic_video_download')
-  showSnackbar('已开始下载视频')
+  // 桌面浏览器继续使用普通下载。
+  onDownloadDynamicVideo()
 }
 
 function onDownloadDynamicVideo() {
