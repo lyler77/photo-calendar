@@ -8,7 +8,8 @@ const props = defineProps({
   borderColor: { type: String, default: '#eeeeee' },
   textColor: { type: String, default: '#333333' },
   hasBgImage: { type: Boolean, default: false },
-  overlayMode: { type: String, default: 'dark' }
+  overlayMode: { type: String, default: 'dark' },
+  textMode: { type: String, default: 'light' }
 })
 const emit = defineEmits(['cell-click'])
 
@@ -21,7 +22,7 @@ const customStyle = computed(() => {
   if (props.hasBgImage) {
     // 有背景图时，当天格子也使用半透明背景，同时保留红色日期边框
     return {
-      backgroundColor: props.overlayMode === 'light' ? 'rgba(255,248,235,0.78)' : 'rgba(255,255,255,0.15)',
+      backgroundColor: 'rgba(255,255,255,0.15)',
       borderColor: props.cell.isToday ? '#ff6b6b' : 'rgba(255,255,255,0.3)'
     }
   }
@@ -31,8 +32,8 @@ const customStyle = computed(() => {
 
 const textStyle = computed(() => {
   if (props.photo) return {} // 有照片时强制白色
-  if (props.hasBgImage && props.overlayMode === 'light') return { color: '#51463b', textShadow: '0 1px 1px rgba(255,255,255,0.45)' }
-  if (props.hasBgImage) return { color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.5)' }
+  if (props.hasBgImage && props.textMode === 'dark') return { color: '#51463b', textShadow: '0 1px 3px rgba(255,255,255,0.65)' }
+  if (props.hasBgImage) return { color: '#ffffff', textShadow: '0 1px 3px rgba(0,0,0,0.65)' }
   return { color: props.textColor }
 })
 </script>
