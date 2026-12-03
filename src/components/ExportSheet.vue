@@ -9,7 +9,6 @@ defineProps({
   dynamicPlaying: { type: Boolean, default: false },
   dynamicRecording: { type: Boolean, default: false },
   dynamicProgress: { type: Number, default: 0 },
-  dynamicPhotoCount: { type: Number, default: 0 },
   dynamicBpm: { type: Number, default: 120 },
   dynamicPhotosPerBeat: { type: Number, default: 2 },
   dynamicVideoUrl: { type: String, default: '' }
@@ -73,7 +72,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
             </label>
           </div>
 
-          <div v-if="dynamicPlaying || dynamicProgress > 0" class="progress-track">
+          <div v-if="dynamicPlaying" class="progress-track">
             <div class="progress-fill" :style="{ width: (dynamicProgress * 100) + '%' }" />
           </div>
 
