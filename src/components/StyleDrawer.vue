@@ -6,7 +6,7 @@ const props = defineProps({
   visible: { type: Boolean, default: false },
   style: { type: Object, required: true }
 })
-const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'set-overlay-mode', 'close'])
+const emit = defineEmits(['apply-template', 'set-bg', 'set-filter', 'upload-bg', 'remove-bg', 'set-overlay', 'set-overlay-mode', 'set-text-mode', 'close'])
 
 const templates = SELECTABLE_TEMPLATES.map(id => ({ id, ...TEMPLATES[id] }))
 const filters = Object.entries(FILTERS).map(([id, f]) => ({ id, ...f }))
@@ -77,6 +77,10 @@ function onOpacityChange(e) {
             <div class="overlay-mode" role="group" aria-label="背景遮罩颜色">
               <button class="chip" :class="{ active: style.backgroundOverlayMode !== 'light' }" @click="$emit('set-overlay-mode', 'dark')">深色</button>
               <button class="chip" :class="{ active: style.backgroundOverlayMode === 'light' }" @click="$emit('set-overlay-mode', 'light')">浅暖色</button>
+            </div>
+            <div class="overlay-mode text-mode" role="group" aria-label="文字颜色">
+              <button class="chip" :class="{ active: style.backgroundTextMode !== 'dark' }" @click="$emit('set-text-mode', 'light')">白色文字</button>
+              <button class="chip" :class="{ active: style.backgroundTextMode === 'dark' }" @click="$emit('set-text-mode', 'dark')">深色文字</button>
             </div>
             <div class="slider-wrap">
               <span class="slider-label">遮罩强度</span>
