@@ -74,9 +74,9 @@ function onOpacityChange(e) {
           </div>
           
           <div v-if="style.backgroundImageUrl" class="overlay-controls">
-            <div class="overlay-mode" role="group" aria-label="背景遮罩颜色">
-              <button class="chip" :class="{ active: style.backgroundOverlayMode !== 'light' }" @click="$emit('set-overlay-mode', 'dark')">深色</button>
-              <button class="chip" :class="{ active: style.backgroundOverlayMode === 'light' }" @click="$emit('set-overlay-mode', 'light')">浅暖色</button>
+            <div class="overlay-mode" role="group" aria-label="背景遮罩模式">
+              <button class="chip" :class="{ active: style.backgroundOverlayMode !== 'light' }" @click="$emit('set-overlay-mode', 'dark')">深色遮罩</button>
+              <button class="chip" :class="{ active: style.backgroundOverlayMode === 'light' }" @click="$emit('set-overlay-mode', 'light')">白色遮罩</button>
             </div>
             <div class="overlay-mode text-mode" role="group" aria-label="文字颜色">
               <button class="chip" :class="{ active: style.backgroundTextMode !== 'dark' }" @click="$emit('set-text-mode', 'light')">白色文字</button>
