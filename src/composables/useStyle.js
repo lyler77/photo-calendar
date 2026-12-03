@@ -71,6 +71,7 @@ export function useStyle() {
     backgroundImageBlob: null,
     backgroundImageUrl: '',
     backgroundOverlayMode: 'dark',
+    backgroundTextMode: 'light',
     backgroundOverlayOpacity: 0.5
   })
 
@@ -107,6 +108,10 @@ export function useStyle() {
     if (mode === 'light' || mode === 'dark') style.backgroundOverlayMode = mode
   }
 
+  function setTextMode(mode) {
+    if (mode === 'light' || mode === 'dark') style.backgroundTextMode = mode
+  }
+
   function setOverlayOpacity(opacity) {
     style.backgroundOverlayOpacity = Math.max(0, Math.min(0.8, Number(opacity) || 0))
   }
@@ -125,6 +130,13 @@ export function useStyle() {
     if (loaded.backgroundOverlayMode === 'light' || loaded.backgroundOverlayMode === 'dark') {
       style.backgroundOverlayMode = loaded.backgroundOverlayMode
     }
+    if (loaded.backgroundTextMode === 'light' || loaded.backgroundTextMode === 'dark') {
+      style.backgroundTextMode = loaded.backgroundTextMode
+    } else if (loaded.backgroundOverlayMode === 'light') {
+      style.backgroundTextMode = 'dark'
+    } else {
+      style.backgroundTextMode = 'light'
+    }
     if (loaded.backgroundOverlayOpacity !== undefined) style.backgroundOverlayOpacity = loaded.backgroundOverlayOpacity
     if (loaded.backgroundImageBlob) {
       style.backgroundImageBlob = loaded.backgroundImageBlob
@@ -139,6 +151,7 @@ export function useStyle() {
       filter: style.filter,
       backgroundImageBlob: style.backgroundImageBlob,
       backgroundOverlayMode: style.backgroundOverlayMode,
+      backgroundTextMode: style.backgroundTextMode,
       backgroundOverlayOpacity: style.backgroundOverlayOpacity
     }
   }
@@ -150,6 +163,7 @@ export function useStyle() {
     setFilter,
     setBackgroundImage,
     setOverlayMode,
+    setTextMode,
     setOverlayOpacity,
     removeBackgroundImage,
     applyLoaded,
