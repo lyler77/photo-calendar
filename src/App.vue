@@ -47,6 +47,7 @@ const exportError = ref('')
 const exportPreviewUrl = ref('')
 const exportType = ref('month')
 const dynamicVideoUrl = ref('')
+const dynamicVideoFile = ref(null)
 const dynamicCanvas = ref(null)
 const dynamicBpm = ref(120)
 const dynamicPhotosPerBeat = ref(2)
@@ -474,6 +475,7 @@ async function doGenerateExport() {
 function clearDynamicVideo() {
   if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
   dynamicVideoUrl.value = ''
+  dynamicVideoFile.value = null
 }
 
 async function prepareDynamicPreview() {
@@ -531,6 +533,8 @@ async function onRecordDynamic() {
   track('dynamic_export_start', { photo_count: dynamicPhotoCount.value })
   try {
     const blob = await recordDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+    const filename = `照片月历-${year.value}年${month.value}月.mp4`
+    dynamicVideoFile.value = new File([blob], filename, { type: 'video/mp4' })
     dynamicVideoUrl.value = URL.createObjectURL(blob)
     track('dynamic_export_success')
   } catch (err) {
@@ -541,29 +545,37 @@ async function onRecordDynamic() {
   }
 }
 
-async function onSaveDynamicVideo() {
-  if (!dynamicVideoUrl.value) return
-  const filename = `照片月历-${year.value}年${month.value}月.mp4`
-  try {
-    const response = await fetch(dynamicVideoUrl.value)
-    const blob = await response.blob()
-    const file = new File([blob], filename, { type: 'video/mp4' })
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: '照片月历' })
-    } else {
-      const link = document.createElement('a')
-      link.href = dynamicVideoUrl.value
-      link.download = filename
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
+function onSaveDynamicVideo() {
+  const file = dynamicVideoFile.value
+  if (!file || !dynamicVideoUrl.value) return
+
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+    let sharePromise
+    try {
+      sharePromise = navigator.share({ files: [file], title: '照片月历' })
+    } catch (err) {
+      if (err?.name !== 'AbortError') {
+        showSnackbar('无法打开系统分享菜单，请稍后重试', '', null, 4000)
+      }
+      return
     }
-    track('dynamic_video_save')
-  } catch (err) {
-    if (err?.name !== 'AbortError') {
-      showSnackbar('保存未完成，请在视频预览中打开分享菜单后重试', '', null, 4000)
-    }
+    sharePromise
+      .then(() => track('dynamic_video_save'))
+      .catch(err => {
+        if (err?.name !== 'AbortError') {
+          showSnackbar('分享未完成，请重试', '', null, 4000)
+        }
+      })
+    return
   }
+
+  const link = document.createElement('a')
+  link.href = dynamicVideoUrl.value
+  link.download = file.name
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  track('dynamic_video_save')
 }
 
 function onDynamicBpmChange(value) {
