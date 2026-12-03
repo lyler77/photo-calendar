@@ -105,7 +105,10 @@ export function useStyle() {
   }
 
   function setOverlayMode(mode) {
-    if (mode === 'light' || mode === 'dark') style.backgroundOverlayMode = mode
+    if (mode === 'light' || mode === 'dark') {
+      style.backgroundOverlayMode = mode
+      style.backgroundTextMode = mode === 'light' ? 'dark' : 'light'
+    }
   }
 
   function setTextMode(mode) {
