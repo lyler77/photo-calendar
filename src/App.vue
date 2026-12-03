@@ -501,6 +501,10 @@ function onPlayDynamic() {
   playDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
 }
 
+function onReplayDynamic() {
+  replayDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+}
+
 function onDynamicBpmChange(value) {
   dynamicBpm.value = Number(value)
   prepareDynamicPreview()
@@ -701,7 +705,7 @@ function showPrivacy() {
       @change-bpm="onDynamicBpmChange"
       @change-photos-per-beat="onDynamicPhotosPerBeat"
       @play-dynamic="onPlayDynamic"
-      @replay-dynamic="replayDynamic"
+      @replay-dynamic="onReplayDynamic"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
