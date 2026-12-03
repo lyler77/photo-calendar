@@ -23,7 +23,7 @@ const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
       v-for="(w, i) in weekLabels"
       :key="'w' + i"
       class="week-label"
-      :style="{ color: weekLabelColor, textShadow: hasBgImage ? (textMode === 'dark' ? '0 1px 3px rgba(255,255,255,0.65)' : '0 1px 3px rgba(0,0,0,0.65)') : 'none' }"
+      :style="{ color: weekLabelColor, textShadow: 'none' }"
     >{{ w }}</div>
     <DayCell
       v-for="(cell, i) in cells"
