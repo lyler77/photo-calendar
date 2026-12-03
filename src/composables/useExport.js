@@ -59,8 +59,9 @@ export async function drawMonthFrame(ctx, {
   await drawBackground(ctx, style, template, W, H, backgroundBitmap)
 
   const hasBg = !!style.backgroundImageBlob
-  const textColor = hasBg ? '#ffffff' : template.textColor
-  const subTextColor = hasBg ? 'rgba(255,255,255,0.7)' : template.weekLabelColor
+  const lightOverlay = style.backgroundOverlayMode === 'light'
+  const textColor = hasBg ? (lightOverlay ? '#51463b' : '#ffffff') : template.textColor
+  const subTextColor = hasBg ? (lightOverlay ? 'rgba(81,70,59,0.72)' : 'rgba(255,255,255,0.7)') : template.weekLabelColor
 
   // 1. 标题位置固定下调一点
   ctx.fillStyle = textColor
@@ -97,7 +98,8 @@ export async function drawMonthFrame(ctx, {
     hasBg,
     filterCss,
     isYearView: false,
-    photoOpacities
+    photoOpacities,
+    overlayMode: style.backgroundOverlayMode
   })
 
   // 底部落款：弱化显示，不抢照片主体
@@ -144,7 +146,8 @@ export async function renderYear({
 
   await drawBackground(ctx, style, template, W, H)
   const hasBg = !!style.backgroundImageBlob
-  const textColor = hasBg ? '#ffffff' : template.textColor
+  const lightOverlay = style.backgroundOverlayMode === 'light'
+  const textColor = hasBg ? (lightOverlay ? '#51463b' : '#ffffff') : template.textColor
 
   ctx.fillStyle = textColor
   ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
@@ -168,7 +171,9 @@ export async function renderYear({
     const y = padTop + row * (cardH + gap)
 
     // 画月份背景卡片
-    ctx.fillStyle = hasBg ? 'rgba(0,0,0,0.3)' : (style.backgroundColor === '#ffffff' ? '#fcfcfc' : style.backgroundColor)
+    ctx.fillStyle = hasBg
+      ? (lightOverlay ? 'rgba(255,248,235,0.58)' : 'rgba(0,0,0,0.3)')
+      : (style.backgroundColor === '#ffffff' ? '#fcfcfc' : style.backgroundColor)
     ctx.fillRect(x, y, cardW, cardH)
 
     ctx.fillStyle = textColor
@@ -200,7 +205,7 @@ export async function renderYear({
   }
 
   // 全年图也使用相同的底部落款
-  drawFooter(ctx, hasBg ? '#ffffff' : template.weekLabelColor, W, H, 32)
+  drawFooter(ctx, hasBg ? (lightOverlay ? 'rgba(81,70,59,0.72)' : '#ffffff') : template.weekLabelColor, W, H, 32)
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
   if (!blob) throw new Error('导出失败，请重试')
@@ -233,7 +238,8 @@ async function drawBackground(ctx, style, template, w, h, backgroundBitmap) {
         bgBmp.close()
       } catch (e) {}
     }
-    ctx.fillStyle = `rgba(0, 0, 0, ${style.backgroundOverlayOpacity ?? 0.5})`
+    const overlayColor = style.backgroundOverlayMode === 'light' ? '255, 248, 235' : '0, 0, 0'
+    ctx.fillStyle = `rgba(${overlayColor}, ${style.backgroundOverlayOpacity ?? 0.5})`
     ctx.fillRect(0, 0, w, h)
   } else {
     ctx.fillStyle = style.backgroundColor || template.backgroundColor
@@ -243,7 +249,7 @@ async function drawBackground(ctx, style, template, w, h, backgroundBitmap) {
 
 async function drawMonthGrid(ctx, {
   x, y, w, cells, bitmaps, template, hasBg, filterCss, isYearView,
-  photoOpacities
+  photoOpacities, overlayMode
 }) {
   const cols = 7
   const cellTotalW = w / cols
@@ -304,6 +310,10 @@ async function drawMonthGrid(ctx, {
         ctx.fillStyle = '#ffffff'
         ctx.shadowColor = 'rgba(0,0,0,0.65)'
         ctx.shadowBlur = 4
+      } else if (hasBg && overlayMode === 'light') {
+        ctx.fillStyle = '#51463b'
+        ctx.shadowColor = 'rgba(255,255,255,0.35)'
+        ctx.shadowBlur = 2
       } else if (hasBg) {
         ctx.fillStyle = '#ffffff'
         ctx.shadowColor = 'rgba(0,0,0,0.5)'
