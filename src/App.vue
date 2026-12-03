@@ -46,13 +46,15 @@ const exportLoading = ref(false)
 const exportError = ref('')
 const exportPreviewUrl = ref('')
 const exportType = ref('month')
+const dynamicVideoUrl = ref('')
 const dynamicCanvas = ref(null)
 const dynamicBpm = ref(120)
 const dynamicPhotosPerBeat = ref(2)
 const {
-  ready: dynamicReady, playing: dynamicPlaying, progress: dynamicProgress,
-  error: dynamicError, photoCount: dynamicPhotoCount,
-  prepare: prepareDynamic, play: playDynamic, replay: replayDynamic, stop: stopDynamic
+  ready: dynamicReady, playing: dynamicPlaying, recording: dynamicRecording,
+  progress: dynamicProgress, error: dynamicError, photoCount: dynamicPhotoCount,
+  prepare: prepareDynamic, play: playDynamic, replay: replayDynamic,
+  record: recordDynamic, stop: stopDynamic
 } = useDynamicCalendar(dynamicCanvas)
 
 const snackbar = ref(null)
@@ -101,6 +103,7 @@ onMounted(async () => {
 onBeforeUnmount(() => {
   stopDynamic()
   if (exportPreviewUrl.value) URL.revokeObjectURL(exportPreviewUrl.value)
+  if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
 })
 
 watch([year, month], () => {
@@ -458,7 +461,13 @@ async function doGenerateExport() {
   }
 }
 
+function clearDynamicVideo() {
+  if (dynamicVideoUrl.value) URL.revokeObjectURL(dynamicVideoUrl.value)
+  dynamicVideoUrl.value = ''
+}
+
 async function prepareDynamicPreview() {
+  clearDynamicVideo()
   exportLoading.value = true
   exportError.value = ''
   stopDynamic()
@@ -488,13 +497,14 @@ function openExport() {
 function closeExport() {
   exportVisible.value = false
   stopDynamic()
+  clearDynamicVideo()
 }
 
 function onChangeExportType(type) {
   if (exportType.value === type) return
   exportType.value = type
   if (type === 'month-video') prepareDynamicPreview()
-  else { stopDynamic(); doGenerateExport() }
+  else { stopDynamic(); clearDynamicVideo(); doGenerateExport() }
 }
 
 function onPlayDynamic() {
@@ -503,6 +513,47 @@ function onPlayDynamic() {
 
 function onReplayDynamic() {
   replayDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+}
+
+async function onRecordDynamic() {
+  exportError.value = ''
+  clearDynamicVideo()
+  track('dynamic_export_start', { photo_count: dynamicPhotoCount.value })
+  try {
+    const blob = await recordDynamic({ bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value })
+    dynamicVideoUrl.value = URL.createObjectURL(blob)
+    track('dynamic_export_success')
+  } catch (err) {
+    if (err?.message !== '播放已取消' && err?.message !== '视频导出已取消') {
+      exportError.value = err?.message || '视频生成失败，请重试'
+      track('dynamic_export_failure')
+    }
+  }
+}
+
+async function onSaveDynamicVideo() {
+  if (!dynamicVideoUrl.value) return
+  const filename = `照片月历-${year.value}年${month.value}月.mp4`
+  try {
+    const response = await fetch(dynamicVideoUrl.value)
+    const blob = await response.blob()
+    const file = new File([blob], filename, { type: 'video/mp4' })
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file], title: '照片月历' })
+    } else {
+      const link = document.createElement('a')
+      link.href = dynamicVideoUrl.value
+      link.download = filename
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+    }
+    track('dynamic_video_save')
+  } catch (err) {
+    if (err?.name !== 'AbortError') {
+      showSnackbar('保存未完成，请在视频预览中打开分享菜单后重试', '', null, 4000)
+    }
+  }
 }
 
 function onDynamicBpmChange(value) {
@@ -698,14 +749,18 @@ function showPrivacy() {
       :export-type="exportType"
       :dynamic-ready="dynamicReady"
       :dynamic-playing="dynamicPlaying"
+      :dynamic-recording="dynamicRecording"
       :dynamic-progress="dynamicProgress"
       :dynamic-photo-count="dynamicPhotoCount"
       :dynamic-bpm="dynamicBpm"
       :dynamic-photos-per-beat="dynamicPhotosPerBeat"
+      :dynamic-video-url="dynamicVideoUrl"
       @change-bpm="onDynamicBpmChange"
       @change-photos-per-beat="onDynamicPhotosPerBeatChange"
       @play-dynamic="onPlayDynamic"
       @replay-dynamic="onReplayDynamic"
+      @record-dynamic="onRecordDynamic"
+      @save-video="onSaveDynamicVideo"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
