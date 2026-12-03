@@ -57,6 +57,7 @@ export const TEMPLATE_COLORS = {
   'warm-paper': ['#f5efe0', '#ede3cf', '#f0e8d8', '#e8dcc4'],
   'dark-film': ['#1a1a1a', '#232323', '#1c1f26', '#242018']
 }
+// 仅用于识别旧版本草稿中的滤镜字段；V1.3 产品界面不再提供滤镜设置，渲染统一使用原图。
 export const FILTERS = {
   original: { name: '原图', css: 'none' },
   warm: { name: '暖', css: 'sepia(0.35) saturate(1.15) brightness(1.05)' },
@@ -67,6 +68,7 @@ export function useStyle() {
   const style = reactive({
     templateId: 'minimal-white',
     backgroundColor: TEMPLATES['minimal-white'].backgroundColor,
+    // 保留旧版草稿字段，兼容已有数据；当前版本不再应用滤镜。
     filter: 'original',
     backgroundImageBlob: null,
     backgroundImageUrl: '',
@@ -88,10 +90,6 @@ export function useStyle() {
 
   function setBackgroundColor(color) {
     if (color) style.backgroundColor = color
-  }
-
-  function setFilter(id) {
-    if (FILTERS[id]) style.filter = id
   }
 
   async function setBackgroundImage(file) {
@@ -163,7 +161,6 @@ export function useStyle() {
     style,
     applyTemplate,
     setBackgroundColor,
-    setFilter,
     setBackgroundImage,
     setOverlayMode,
     setTextMode,
