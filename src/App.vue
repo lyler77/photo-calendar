@@ -750,7 +750,7 @@ function showPrivacy() {
     </div>
     <input ref="batchFileInput" type="file" accept="image/*" :multiple="true" hidden @change="onBatchFileChange" />
 
-    <p class="footer-note" :class="{ 'light-overlay-text': hasBgImage && lightBackgroundOverlay }" :style="{ color: themeSubColor }">
+    <p class="footer-note" :style="{ color: themeSubColor }">
       作品仅保存在本机浏览器，<span style="text-decoration:underline;cursor:pointer" @click="showPrivacy">隐私说明</span>
     </p>
 
