@@ -549,9 +549,6 @@ async function onRecordDynamic() {
   }
 }
 
-let dynamicSharePending = false
-let dynamicShareBlocked = false
-
 function onSaveDynamicVideo() {
   const file = dynamicVideoFile.value
   if (!file || !dynamicVideoUrl.value) return
@@ -569,48 +566,19 @@ function onSaveDynamicVideo() {
       showSnackbar('当前浏览器不支持系统分享。', '下载视频', onDownloadDynamicVideo, 6000)
       return
     }
-    if (dynamicShareBlocked) {
-      showSnackbar('系统分享暂时无法继续使用，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 8000)
-      return
-    }
-    if (dynamicSharePending) return
 
-    // 必须直接在用户点击的同步调用栈中调用顶层 navigator.share。
-    // 不使用 iframe，也不在调用前 await / fetch / canShare 预检查。
-    dynamicSharePending = true
-    let settled = false
-    const watchdog = window.setTimeout(() => {
-      if (settled) return
-      settled = true
-      dynamicSharePending = false
-      // iOS Safari 的分享 Promise 可能在保存到照片后长期不结束。
-      // 超时后不再重复调用系统分享，避免后续点击持续触发 NotAllowedError。
-      dynamicShareBlocked = true
-      showSnackbar('系统分享没有返回结果。如果刚才没有保存成功，可以下载视频。', '下载视频', onDownloadDynamicVideo, 10000)
-    }, 30000)
-
-    const finish = (err) => {
-      if (settled) return
-      settled = true
-      window.clearTimeout(watchdog)
-      dynamicSharePending = false
-
-      if (!err) {
-        track('dynamic_video_save')
-        return
-      }
-      // 用户主动关闭分享菜单不算故障，仍允许再次尝试。
-      if (err.name === 'AbortError') return
-
-      dynamicShareBlocked = true
-      showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 8000)
-    }
-
+    // iOS Safari 保存文件后，share Promise 可能一直 pending。
+    // 不用 pending 状态阻止下一次真实点击；每次点击都直接触发系统分享。
     try {
       const sharePromise = navigator.share({ files: [file] })
-      Promise.resolve(sharePromise).then(() => finish(), finish)
+      Promise.resolve(sharePromise).then(() => {
+        track('dynamic_video_save')
+      }).catch(err => {
+        if (err?.name === 'AbortError') return
+        showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 8000)
+      })
     } catch (err) {
-      finish(err)
+      showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 8000)
     }
     return
   }
