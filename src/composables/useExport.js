@@ -167,6 +167,12 @@ export async function renderYear({
   const lightOverlay = style.backgroundOverlayMode === 'light'
   const textColor = hasBg ? (lightOverlay ? '#51463b' : '#ffffff') : template.textColor
 
+  if (hasBg && lightOverlay) {
+    ctx.fillStyle = 'rgba(255,250,240,0.84)'
+    ctx.beginPath()
+    ctx.roundRect(W / 2 - 280, 42, 560, 76, 18)
+    ctx.fill()
+  }
   ctx.fillStyle = textColor
   ctx.font = '600 72px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
@@ -190,7 +196,7 @@ export async function renderYear({
 
     // 画月份背景卡片
     ctx.fillStyle = hasBg
-      ? (lightOverlay ? 'rgba(255,248,235,0.58)' : 'rgba(0,0,0,0.3)')
+      ? (lightOverlay ? 'rgba(255,248,235,0.78)' : 'rgba(0,0,0,0.3)')
       : (style.backgroundColor === '#ffffff' ? '#fcfcfc' : style.backgroundColor)
     ctx.fillRect(x, y, cardW, cardH)
 
@@ -224,6 +230,12 @@ export async function renderYear({
   }
 
   // 全年图也使用相同的底部落款
+  if (hasBg && lightOverlay) {
+    ctx.fillStyle = 'rgba(255,250,240,0.8)'
+    ctx.beginPath()
+    ctx.roundRect(W / 2 - 180, H - 58, 360, 42, 10)
+    ctx.fill()
+  }
   drawFooter(ctx, hasBg ? (lightOverlay ? 'rgba(81,70,59,0.72)' : '#ffffff') : template.weekLabelColor, W, H, 32)
 
   const blob = await new Promise(r => canvas.toBlob(r, 'image/jpeg', 0.92))
