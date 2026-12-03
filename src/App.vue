@@ -577,7 +577,10 @@ function onSaveDynamicVideo() {
       .then(() => track('dynamic_video_save'))
       .catch(err => {
         if (err?.name !== 'AbortError') {
-          showSnackbar('系统分享失败：' + (err?.message || '请重试'), '', null, 5000)
+          const message = err?.name === 'NotAllowedError'
+            ? '系统暂时没有打开分享菜单。可以重试，或改用下载保存。'
+            : '系统分享暂时失败，可以重试，或改用下载保存。'
+          showSnackbar(message, '改用下载', onDownloadDynamicVideo, 7000)
         }
       })
     return
@@ -601,6 +604,22 @@ function onSaveDynamicVideo() {
   document.body.removeChild(link)
   track('dynamic_video_download')
   showSnackbar('已开始下载视频')
+}
+
+function onDownloadDynamicVideo() {
+  const file = dynamicVideoFile.value
+  const url = dynamicVideoUrl.value
+  if (!file || !url) return
+
+  const link = document.createElement('a')
+  link.href = url
+  link.download = file.name || '照片月历.mp4'
+  link.rel = 'noopener'
+  document.body.appendChild(link)
+  link.click()
+  document.body.removeChild(link)
+  track('dynamic_video_download')
+  showSnackbar('已尝试下载 MP4，请在浏览器下载记录或文件中查看。')
 }
 
 function onDynamicBpmChange(value) {
