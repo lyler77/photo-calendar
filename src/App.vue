@@ -549,13 +549,16 @@ function onSaveDynamicVideo() {
   const file = dynamicVideoFile.value
   if (!file || !dynamicVideoUrl.value) return
 
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+  // canShare() 在部分 iOS Safari 版本/文件类型组合下可能返回 false，
+  // 但 navigator.share({ files }) 仍可能正常工作，因此这里只把 share() 作为能力判断。
+  if (typeof navigator.share === 'function') {
     let sharePromise
     try {
+      // 必须在点击事件的同步调用栈中直接触发，不能在此之前 await 任何异步操作。
       sharePromise = navigator.share({ files: [file], title: '照片月历' })
     } catch (err) {
       if (err?.name !== 'AbortError') {
-        showSnackbar('无法打开系统分享菜单，请稍后重试', '', null, 4000)
+        showSnackbar('无法打开系统分享菜单。请确认使用 Safari，并重试。', '', null, 5000)
       }
       return
     }
@@ -563,19 +566,14 @@ function onSaveDynamicVideo() {
       .then(() => track('dynamic_video_save'))
       .catch(err => {
         if (err?.name !== 'AbortError') {
-          showSnackbar('分享未完成，请重试', '', null, 4000)
+          showSnackbar('系统分享失败：' + (err?.message || '请重试'), '', null, 5000)
         }
       })
     return
   }
 
-  const link = document.createElement('a')
-  link.href = dynamicVideoUrl.value
-  link.download = file.name
-  document.body.appendChild(link)
-  link.click()
-  document.body.removeChild(link)
-  track('dynamic_video_save')
+  // 不支持 Web Share API 时不再静默触发普通下载，避免让用户误以为可直接存入照片。
+  showSnackbar('当前浏览器不支持系统分享。请在 iPhone Safari 中打开本页面后重试。', '', null, 5000)
 }
 
 function onDynamicBpmChange(value) {
