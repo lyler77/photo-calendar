@@ -65,7 +65,7 @@ let dynamicShareWatchdog = null
 
 const {
   style, applyTemplate, setBackgroundColor, setFilter,
-  setBackgroundImage, setOverlayMode, setOverlayOpacity, removeBackgroundImage,
+  setBackgroundImage, setOverlayMode, setTextMode, setOverlayOpacity, removeBackgroundImage,
   applyLoaded, getSnapshot
 } = useStyle()
 
@@ -87,10 +87,10 @@ const currentFilterCss = computed(() => FILTERS[style.filter]?.css || 'none')
 const hasBgImage = computed(() => !!style.backgroundImageUrl)
 const lightBackgroundOverlay = computed(() => style.backgroundOverlayMode === 'light')
 const themeTextColor = computed(() => hasBgImage.value
-  ? (lightBackgroundOverlay.value ? '#51463b' : '#ffffff')
+  ? (style.backgroundTextMode === 'dark' ? '#51463b' : '#ffffff')
   : currentTemplate.value.textColor)
 const themeSubColor = computed(() => hasBgImage.value
-  ? (lightBackgroundOverlay.value ? 'rgba(81,70,59,0.72)' : 'rgba(255,255,255,0.7)')
+  ? (style.backgroundTextMode === 'dark' ? 'rgba(81,70,59,0.92)' : 'rgba(255,255,255,0.9)')
   : currentTemplate.value.weekLabelColor)
 
 const cells = computed(() => buildMonthGrid(year.value, month.value))
@@ -445,6 +445,9 @@ function onSetOverlayOpacity(opacity) {
 function onSetOverlayMode(mode) {
   return persistStyleChange(setOverlayMode, mode)
 }
+function onSetTextMode(mode) {
+  return persistStyleChange(setTextMode, mode)
+}
 function onRemoveBackgroundImage() {
   return persistStyleChange(removeBackgroundImage)
 }
@@ -736,7 +739,8 @@ function showPrivacy() {
       :text-color="themeTextColor"
       :week-label-color="themeSubColor"
       :has-bg-image="hasBgImage"
-      :overlay-mode="style.backgroundOverlayMode"
+       :overlay-mode="style.backgroundOverlayMode"
+      :text-mode="style.backgroundTextMode"
       @cell-click="onCellClick"
     />
 
@@ -817,6 +821,7 @@ function showPrivacy() {
       @upload-bg="onUploadBg"
       @set-overlay="onSetOverlayOpacity"
       @set-overlay-mode="onSetOverlayMode"
+    @set-text-mode="onSetTextMode"
       @remove-bg="onRemoveBackgroundImage"
       @close="styleDrawerVisible = false"
     />
