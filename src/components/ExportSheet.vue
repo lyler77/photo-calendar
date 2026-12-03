@@ -52,7 +52,8 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 
         <template v-if="exportType === 'month-video'">
           <div class="dynamic-settings">
-            <label>节奏
+            <label>
+              <span>节奏</span>
               <select :value="dynamicBpm" :disabled="loading || dynamicPlaying || dynamicRecording" @change="$emit('change-bpm', Number($event.target.value))">
                 <option :value="90">90 BPM</option>
                 <option :value="100">100 BPM</option>
@@ -62,7 +63,8 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
                 <option :value="140">140 BPM</option>
               </select>
             </label>
-            <label>每拍照片
+            <label>
+              <span>每拍</span>
               <select :value="dynamicPhotosPerBeat" :disabled="loading || dynamicPlaying || dynamicRecording" @change="$emit('change-photos-per-beat', Number($event.target.value))">
                 <option :value="2">2 张</option>
                 <option :value="3">3 张</option>
@@ -70,22 +72,22 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
               </select>
             </label>
           </div>
-          <div class="dynamic-meta">{{ dynamicPhotoCount }} 张照片 · 3:4 画幅 · 最后停留约 2.2 秒</div>
-          <div class="progress-track"><div class="progress-fill" :style="{ width: `${dynamicProgress * 100}%` }" /></div>
-          <div class="actions">
-            <button class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="$emit('play-dynamic')">{{ dynamicProgress >= 1 && !dynamicVideoUrl ? '重新播放' : '播放预览' }}</button>
-            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="$emit('replay-dynamic')">从头播放</button>
+
+          <div v-if="dynamicPlaying || dynamicProgress > 0" class="progress-track">
+            <div class="progress-fill" :style="{ width: (dynamicProgress * 100) + '%' }" />
           </div>
-          <div class="actions">
-            <button
-              v-if="!dynamicVideoUrl"
-              class="btn primary"
-              :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording"
-              @click="$emit('record-dynamic')"
-            >{{ dynamicRecording ? '正在生成视频…' : '生成 MP4 视频' }}</button>
-            <button v-else class="btn primary" @click="$emit('save-video')">系统分享 / 保存</button>
+
+          <div class="actions dynamic-actions">
+            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="$emit('play-dynamic')">
+              {{ dynamicPlaying ? '播放中…' : dynamicProgress >= 1 ? '重新播放' : '播放预览' }}
+            </button>
+            <button v-if="!dynamicVideoUrl" class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('record-dynamic')">
+              {{ dynamicRecording ? '正在生成…' : '生成 MP4' }}
+            </button>
+            <button v-else class="btn primary" @click="$emit('save-video')">保存视频</button>
           </div>
-          <p class="tip">{{ dynamicRecording ? '正在实时录制，请保持页面在前台，不要切换应用。' : dynamicVideoUrl ? '视频已生成。iPhone 可点击“保存视频”，在分享菜单中选择“存储视频”。' : '视频将在当前设备本地生成，照片不会上传。' }}</p>
+
+          <p class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : dynamicVideoUrl ? '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。' : '视频在当前设备本地生成，照片不会上传。' }}</p>
         </template>
 
         <template v-else>
@@ -119,17 +121,17 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 .loading, .error { font-size: 14px; color: #888; padding: 60px 0; }
 .error { color: #e54; text-align: center; padding: 24px; }
 .tip-warn { text-align: center; font-size: 12px; color: #e88f00; margin: 8px 0 0; }
-.dynamic-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
-.dynamic-settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #666; font-size: 13px; }
+.dynamic-settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+.dynamic-settings label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #777; font-size: 12px; }
 .dynamic-settings select { min-width: 92px; border: 1px solid #e5e5e5; border-radius: 8px; padding: 8px 10px; background: #fff; color: #222; font: inherit; font-size: 13px; }
-.dynamic-meta { margin-top: 10px; color: #999; font-size: 11px; text-align: center; }
 .progress-track { height: 3px; margin-top: 12px; border-radius: 3px; background: #eee; overflow: hidden; }
 .progress-fill { height: 100%; background: #555; transition: width .08s linear; }
-.actions { display: flex; gap: 10px; margin-top: 14px; }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+.dynamic-actions .btn { padding: 12px 10px; font-size: 14px; }
 .btn { flex: 1; padding: 14px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; background: #f2f2f2; color: #333; }
 .btn.primary { flex: 2; background: #222; color: #fff; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.tip { text-align: center; font-size: 12px; color: #888; line-height: 1.6; margin: 12px 0 0; }
+.tip { text-align: center; font-size: 11px; color: #999; line-height: 1.5; margin: 9px 0 0; }
 .tip b { color: #333; }
 @media (max-width: 380px) { .tabs button { font-size: 11px; } .dynamic-settings label { font-size: 12px; } .dynamic-settings select { min-width: 82px; padding: 7px 8px; } }
 </style>
