@@ -463,6 +463,10 @@ async function prepareDynamicPreview() {
   exportError.value = ''
   stopDynamic()
   await nextTick()
+  if (!exportVisible.value || exportType.value !== 'month-video') {
+    exportLoading.value = false
+    return
+  }
   try {
     await prepareDynamic({
       year: year.value, month: month.value, cells: cells.value, photos,
