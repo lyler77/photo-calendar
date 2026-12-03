@@ -23,7 +23,6 @@ export function useDynamicCalendar(canvasRef) {
   let intervalMs = 250
   let fadeMs = 150
   let totalDuration = 0
-  let lastElapsed = -1
   let frameConfig = null
 
   function releaseResources() {
@@ -122,7 +121,6 @@ export function useDynamicCalendar(canvasRef) {
 
       totalDuration = (orderedKeys.length - 1) * intervalMs + fadeMs + FINAL_HOLD_MS
       frameConfig = { year, month, cells, style, template, filterCss }
-      lastElapsed = -1
       await drawAt(0)
       if (task !== generation) return false
       ready.value = true
@@ -150,7 +148,6 @@ export function useDynamicCalendar(canvasRef) {
       const elapsed = Math.min(totalDuration, now - startedAt)
       try {
         await drawAt(elapsed)
-        lastElapsed = elapsed
         progress.value = totalDuration ? Math.min(1, elapsed / totalDuration) : 1
       } catch (err) {
         error.value = err?.message || '动态预览播放失败'
