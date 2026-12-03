@@ -70,8 +70,8 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
           <div class="dynamic-meta">{{ dynamicPhotoCount }} 张照片 · 3:4 画幅 · 最后停留约 2.2 秒</div>
           <div class="progress-track"><div class="progress-fill" :style="{ width: `${dynamicProgress * 100}%` }" /></div>
           <div class="actions">
-            <button class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('play-dynamic')">{{ dynamicProgress >= 1 && !dynamicVideoUrl ? '重新播放' : '播放预览' }}</button>
-            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('replay-dynamic')">从头播放</button>
+            <button class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="$emit('play-dynamic')">{{ dynamicProgress >= 1 && !dynamicVideoUrl ? '重新播放' : '播放预览' }}</button>
+            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="$emit('replay-dynamic')">从头播放</button>
           </div>
           <div class="actions">
             <button
