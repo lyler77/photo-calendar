@@ -34,6 +34,7 @@ export function useDynamicCalendar(canvasRef) {
   let frameConfig = null
   let activeRecorder = null
   let activeStream = null
+  let rejectActivePlayback = null
 
   function releaseResources() {
     closeBitmaps(bitmaps)
@@ -56,6 +57,11 @@ export function useDynamicCalendar(canvasRef) {
   function cancelFrame() {
     if (frameId) cancelAnimationFrame(frameId)
     frameId = 0
+    if (rejectActivePlayback) {
+      const reject = rejectActivePlayback
+      rejectActivePlayback = null
+      reject(new Error('播放已取消'))
+    }
   }
 
   function makeOpacities(elapsed) {
@@ -182,9 +188,18 @@ export function useDynamicCalendar(canvasRef) {
     const task = generation
 
     return new Promise((resolve, reject) => {
+      const finish = err => {
+        if (!rejectActivePlayback) return
+        rejectActivePlayback = null
+        if (err) reject(err)
+        else resolve()
+      }
+      rejectActivePlayback = err => finish(err)
+
       const tick = async now => {
         if (task !== generation || !playing.value) {
-          reject(new Error('播放已取消'))
+          frameId = 0
+          finish(new Error('播放已取消'))
           return
         }
         const elapsed = Math.min(totalDuration, now - startedAt)
@@ -194,13 +209,14 @@ export function useDynamicCalendar(canvasRef) {
         } catch (err) {
           error.value = err?.message || '动态预览播放失败'
           playing.value = false
-          cancelFrame()
-          reject(err)
+          frameId = 0
+          finish(err)
           return
         }
 
         if (task !== generation || !playing.value) {
-          reject(new Error('播放已取消'))
+          frameId = 0
+          finish(new Error('播放已取消'))
           return
         }
         if (elapsed < totalDuration) {
@@ -209,7 +225,7 @@ export function useDynamicCalendar(canvasRef) {
           playing.value = false
           progress.value = 1
           frameId = 0
-          resolve()
+          finish()
         }
       }
 
