@@ -140,7 +140,6 @@ export function useDynamicCalendar(canvasRef) {
     cancelFrame()
     playing.value = true
     startedAt = performance.now()
-    lastElapsed = -1
     const task = generation
 
     const tick = async now => {
