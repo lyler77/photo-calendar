@@ -23,6 +23,8 @@ export function useDynamicCalendar(canvasRef) {
   let intervalMs = 250
   let fadeMs = 150
   let totalDuration = 0
+  let currentBpm = 120
+  let currentPhotosPerBeat = 2
   let frameConfig = null
 
   function releaseResources() {
@@ -90,7 +92,9 @@ export function useDynamicCalendar(canvasRef) {
     const safeGroupSize = [2, 3, 4].includes(Number(photosPerBeat))
       ? Number(photosPerBeat)
       : 2
-    intervalMs = 60000 / safeBpm / safeGroupSize
+    currentBpm = safeBpm
+    currentPhotosPerBeat = safeGroupSize
+    intervalMs = 60000 / currentBpm / currentPhotosPerBeat
     fadeMs = Math.min(intervalMs * 0.7, 150)
 
     try {
@@ -135,8 +139,17 @@ export function useDynamicCalendar(canvasRef) {
     }
   }
 
-  function play() {
+  function play(options = {}) {
     if (!ready.value || !orderedKeys.length || playing.value) return
+
+    const requestedBpm = Number(options.bpm ?? currentBpm)
+    const requestedGroupSize = Number(options.photosPerBeat ?? currentPhotosPerBeat)
+    currentBpm = Math.max(1, requestedBpm || 120)
+    currentPhotosPerBeat = [2, 3, 4].includes(requestedGroupSize) ? requestedGroupSize : 2
+    intervalMs = 60000 / currentBpm / currentPhotosPerBeat
+    fadeMs = Math.min(intervalMs * 0.7, 150)
+    totalDuration = (orderedKeys.length - 1) * intervalMs + fadeMs + FINAL_HOLD_MS
+
     cancelFrame()
     playing.value = true
     startedAt = performance.now()
