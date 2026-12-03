@@ -703,7 +703,7 @@ function showPrivacy() {
       :dynamic-bpm="dynamicBpm"
       :dynamic-photos-per-beat="dynamicPhotosPerBeat"
       @change-bpm="onDynamicBpmChange"
-      @change-photos-per-beat="onDynamicPhotosPerBeat"
+      @change-photos-per-beat="onDynamicPhotosPerBeatChange"
       @play-dynamic="onPlayDynamic"
       @replay-dynamic="onReplayDynamic"
       @change-type="onChangeExportType"
