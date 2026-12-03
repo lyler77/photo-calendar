@@ -149,6 +149,7 @@ export function useStyle() {
     setBackgroundColor,
     setFilter,
     setBackgroundImage,
+    setOverlayMode,
     setOverlayOpacity,
     removeBackgroundImage,
     applyLoaded,
