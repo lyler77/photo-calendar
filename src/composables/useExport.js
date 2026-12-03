@@ -64,6 +64,12 @@ export async function drawMonthFrame(ctx, {
   const subTextColor = hasBg ? (lightOverlay ? 'rgba(81,70,59,0.72)' : 'rgba(255,255,255,0.7)') : template.weekLabelColor
 
   // 1. 标题位置固定下调一点
+  if (hasBg && lightOverlay) {
+    ctx.fillStyle = 'rgba(255,250,240,0.84)'
+    ctx.beginPath()
+    ctx.roundRect(W / 2 - 210, 112, 420, 76, 18)
+    ctx.fill()
+  }
   ctx.fillStyle = textColor
   ctx.font = '600 56px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
@@ -80,6 +86,12 @@ export async function drawMonthFrame(ctx, {
 
   const weekLabels = ['一', '二', '三', '四', '五', '六', '日']
 
+  if (hasBg && lightOverlay) {
+    ctx.fillStyle = 'rgba(255,250,240,0.82)'
+    ctx.beginPath()
+    ctx.roundRect(pad, weekTop - 22, W - pad * 2, 44, 10)
+    ctx.fill()
+  }
   ctx.fillStyle = subTextColor
   ctx.font = '28px -apple-system, "PingFang SC", sans-serif'
   ctx.textAlign = 'center'
@@ -103,6 +115,12 @@ export async function drawMonthFrame(ctx, {
   })
 
   // 底部落款：弱化显示，不抢照片主体
+  if (hasBg && lightOverlay) {
+    ctx.fillStyle = 'rgba(255,250,240,0.8)'
+    ctx.beginPath()
+    ctx.roundRect(W / 2 - 150, H - 56, 300, 40, 10)
+    ctx.fill()
+  }
   drawFooter(ctx, subTextColor, W, H, 24)
 }
 
@@ -274,7 +292,9 @@ async function drawMonthGrid(ctx, {
 
     // 背景图模式下，所有日期格子使用相同的半透明底色。
     // 照片在其上方淡入，避免照片尚未出现时格子突然变成透明空框。
-    ctx.fillStyle = hasBg ? 'rgba(255, 255, 255, 0.15)' : '#ffffff'
+    ctx.fillStyle = hasBg
+      ? (overlayMode === 'light' ? 'rgba(255,248,235,0.78)' : 'rgba(255,255,255,0.15)')
+      : '#ffffff'
     ctx.fillRect(cx, cy, cellW, cellH)
 
     // 所有日期格子使用一致的边框；当天仍保留强调色。
