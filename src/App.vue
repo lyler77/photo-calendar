@@ -61,6 +61,7 @@ const {
 const snackbar = ref(null)
 const privacyVisible = ref(false)
 let snackbarTimer = null
+let dynamicShareWatchdog = null
 
 const {
   style, applyTemplate, setBackgroundColor, setFilter,
@@ -569,16 +570,36 @@ function onSaveDynamicVideo() {
 
     // iOS Safari 保存文件后，share Promise 可能一直 pending。
     // 不用 pending 状态阻止下一次真实点击；每次点击都直接触发系统分享。
+    // 如果系统分享迟迟没有返回，提供下载兜底，但不锁定后续分享。
+    clearTimeout(dynamicShareWatchdog)
+    dynamicShareWatchdog = null
     try {
       const sharePromise = navigator.share({ files: [file] })
+      const watchdog = setTimeout(() => {
+        if (dynamicShareWatchdog !== watchdog) return
+        dynamicShareWatchdog = null
+        showSnackbar('系统分享暂时没有响应。如果没有成功保存，可以下载视频。', '下载视频', onDownloadDynamicVideo, 10000)
+      }, 30000)
+      dynamicShareWatchdog = watchdog
+
       Promise.resolve(sharePromise).then(() => {
+        if (dynamicShareWatchdog === watchdog) {
+          clearTimeout(watchdog)
+          dynamicShareWatchdog = null
+        }
         track('dynamic_video_save')
       }).catch(err => {
+        if (dynamicShareWatchdog === watchdog) {
+          clearTimeout(watchdog)
+          dynamicShareWatchdog = null
+        }
         if (err?.name === 'AbortError') return
-        showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 8000)
+        showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 10000)
       })
     } catch (err) {
-      showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 8000)
+      clearTimeout(dynamicShareWatchdog)
+      dynamicShareWatchdog = null
+      showSnackbar('系统分享失败，可以下载视频后保存到照片。', '下载视频', onDownloadDynamicVideo, 10000)
     }
     return
   }
