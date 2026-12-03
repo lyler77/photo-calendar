@@ -65,7 +65,7 @@ let dynamicShareWatchdog = null
 
 const {
   style, applyTemplate, setBackgroundColor, setFilter,
-  setBackgroundImage, setOverlayOpacity, removeBackgroundImage,
+  setBackgroundImage, setOverlayMode, setOverlayOpacity, removeBackgroundImage,
   applyLoaded, getSnapshot
 } = useStyle()
 
@@ -85,8 +85,13 @@ const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave, f
 const currentTemplate = computed(() => TEMPLATES[style.templateId] || TEMPLATES['minimal-white'])
 const currentFilterCss = computed(() => FILTERS[style.filter]?.css || 'none')
 const hasBgImage = computed(() => !!style.backgroundImageUrl)
-const themeTextColor = computed(() => hasBgImage.value ? '#ffffff' : currentTemplate.value.textColor)
-const themeSubColor = computed(() => hasBgImage.value ? 'rgba(255,255,255,0.7)' : currentTemplate.value.weekLabelColor)
+const lightBackgroundOverlay = computed(() => style.backgroundOverlayMode === 'light')
+const themeTextColor = computed(() => hasBgImage.value
+  ? (lightBackgroundOverlay.value ? '#51463b' : '#ffffff')
+  : currentTemplate.value.textColor)
+const themeSubColor = computed(() => hasBgImage.value
+  ? (lightBackgroundOverlay.value ? 'rgba(81,70,59,0.72)' : 'rgba(255,255,255,0.7)')
+  : currentTemplate.value.weekLabelColor)
 
 const cells = computed(() => buildMonthGrid(year.value, month.value))
 function onDocumentVisibilityChange() {
@@ -126,7 +131,9 @@ watch(
   () => ({ ...style }),
   () => {
     scheduleSave()
-    document.body.style.backgroundColor = hasBgImage.value ? '#000' : style.backgroundColor
+    document.body.style.backgroundColor = hasBgImage.value
+      ? (lightBackgroundOverlay.value ? '#fff8eb' : '#000')
+      : style.backgroundColor
   },
   { deep: true, immediate: true }
 )
@@ -435,6 +442,9 @@ function onSetFilter(filter) {
 function onSetOverlayOpacity(opacity) {
   return persistStyleChange(setOverlayOpacity, opacity)
 }
+function onSetOverlayMode(mode) {
+  return persistStyleChange(setOverlayMode, mode)
+}
 function onRemoveBackgroundImage() {
   return persistStyleChange(removeBackgroundImage)
 }
@@ -686,7 +696,7 @@ function showPrivacy() {
   <div
     class="bg-overlay"
     v-if="hasBgImage"
-    :style="{ backgroundColor: `rgba(0, 0, 0, ${style.backgroundOverlayOpacity})` }"
+    :style="{ backgroundColor: `rgba(${lightBackgroundOverlay ? '255, 248, 235' : '0, 0, 0'}, ${style.backgroundOverlayOpacity})` }"
   />
 
   <div v-if="loadError" class="storage-error-mask">
@@ -723,7 +733,7 @@ function showPrivacy() {
       :photos="photos"
       :filter-css="currentFilterCss"
       :border-color="currentTemplate.cellBorderColor"
-      :text-color="currentTemplate.textColor"
+      :text-color="themeTextColor"
       :week-label-color="themeSubColor"
       :has-bg-image="hasBgImage"
       @cell-click="onCellClick"
@@ -805,6 +815,7 @@ function showPrivacy() {
       @set-filter="onSetFilter"
       @upload-bg="onUploadBg"
       @set-overlay="onSetOverlayOpacity"
+      @set-overlay-mode="onSetOverlayMode"
       @remove-bg="onRemoveBackgroundImage"
       @close="styleDrawerVisible = false"
     />
