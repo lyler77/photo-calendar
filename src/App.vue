@@ -10,7 +10,7 @@ import BatchImportSheet from './components/BatchImportSheet.vue'
 import FirstUseGuide from './components/FirstUseGuide.vue'
 import { buildMonthGrid, prevMonth, nextMonth, formatDateKey } from './composables/useCalendar'
 import { usePhotos } from './composables/usePhotos'
-import { useStyle, TEMPLATES, FILTERS } from './composables/useStyle'
+import { useStyle, TEMPLATES } from './composables/useStyle'
 import { readShotTime } from './composables/useExif'
 import { renderMonth, renderYear } from './composables/useExport'
 import { useDynamicCalendar } from './composables/useDynamicCalendar'
@@ -83,7 +83,7 @@ const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave, f
 })
 
 const currentTemplate = computed(() => TEMPLATES[style.templateId] || TEMPLATES['minimal-white'])
-const currentFilterCss = computed(() => FILTERS[style.filter]?.css || 'none')
+const currentFilterCss = computed(() => 'none')
 const hasBgImage = computed(() => !!style.backgroundImageUrl)
 const lightBackgroundOverlay = computed(() => style.backgroundOverlayMode === 'light')
 const themeTextColor = computed(() => hasBgImage.value
@@ -719,7 +719,7 @@ function showPrivacy() {
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goNext">›</button>
     </header>
     <div v-if="!isCurrentMonth" class="today-row">
-      <button class="today-link" @click="goToday">回到本月</button>
+      <button class="today-link" :style="{ color: themeTextColor }" @click="goToday">回到本月</button>
     </div>
 
     <div v-if="monthPickerVisible" class="month-picker-mask" @click.self="cancelMonthPicker">
@@ -817,11 +817,10 @@ function showPrivacy() {
       :style="style"
       @apply-template="onApplyTemplate"
       @set-bg="onSetBackgroundColor"
-      @set-filter="onSetFilter"
       @upload-bg="onUploadBg"
       @set-overlay="onSetOverlayOpacity"
       @set-overlay-mode="onSetOverlayMode"
-    @set-text-mode="onSetTextMode"
+      @set-text-mode="onSetTextMode"
       @remove-bg="onRemoveBackgroundImage"
       @close="styleDrawerVisible = false"
     />
