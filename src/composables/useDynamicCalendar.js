@@ -1,0 +1,202 @@
+import { ref } from 'vue'
+import {
+  drawMonthFrame,
+  loadMonthBitmaps,
+  closeBitmaps
+} from './useExport'
+
+const WIDTH = 1080
+const HEIGHT = 1440
+const FINAL_HOLD_MS = 2200
+
+export function useDynamicCalendar(canvasRef) {
+  const ready = ref(false)
+  const playing = ref(false)
+  const progress = ref(0)
+  const error = ref('')
+  const photoCount = ref(0)
+
+  let bitmaps = {}
+  let backgroundBitmap = null
+  let orderedKeys = []
+  let frameId = 0
+  let generation = 0
+  let startedAt = 0
+  let intervalMs = 250
+  let fadeMs = 150
+  let totalDuration = 0
+  let frameBusy = false
+  let lastElapsed = -1
+  let frameConfig = null
+
+  function releaseResources() {
+    closeBitmaps(bitmaps)
+    bitmaps = {}
+    backgroundBitmap?.close?.()
+    backgroundBitmap = null
+  }
+
+  function cancelFrame() {
+    if (frameId) cancelAnimationFrame(frameId)
+    frameId = 0
+  }
+
+  function makeOpacities(elapsed) {
+    const values = {}
+    orderedKeys.forEach((key, index) => {
+      const start = index * intervalMs
+      const amount = Math.max(0, Math.min(1, (elapsed - start) / fadeMs))
+      values[key] = amount
+    })
+    return values
+  }
+
+  async function drawAt(elapsed) {
+    const canvas = canvasRef?.value
+    if (!canvas || !frameConfig) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('当前浏览器无法创建画布')
+    await drawMonthFrame(ctx, {
+      ...frameConfig,
+      bitmaps,
+      backgroundBitmap,
+      photoOpacities: makeOpacities(elapsed)
+    })
+  }
+
+  async function prepare(options) {
+    const task = ++generation
+    cancelFrame()
+    playing.value = false
+    ready.value = false
+    error.value = ''
+    progress.value = 0
+    releaseResources()
+
+    const {
+      year, month, cells, photos, style, template, filterCss,
+      bpm = 120, photosPerBeat = 2
+    } = options || {}
+
+    const prefix = `${year}-${String(month).padStart(2, '0')}-`
+    orderedKeys = Object.keys(photos || {})
+      .filter(key => key.startsWith(prefix) && photos[key]?.blob)
+      .sort((a, b) => a.localeCompare(b))
+
+    if (!orderedKeys.length) {
+      photoCount.value = 0
+      error.value = '这个月还没有照片，添加照片后即可制作动态月历'
+      return false
+    }
+
+    const safeBpm = Math.max(1, Number(bpm) || 120)
+    const safeGroupSize = [2, 3, 4].includes(Number(photosPerBeat))
+      ? Number(photosPerBeat)
+      : 2
+    intervalMs = 60000 / safeBpm / safeGroupSize
+    fadeMs = Math.min(intervalMs * 0.7, 150)
+    photoCount.value = orderedKeys.length
+    totalDuration = (orderedKeys.length - 1) * intervalMs + fadeMs + FINAL_HOLD_MS
+
+    try {
+      bitmaps = await loadMonthBitmaps(year, month, photos)
+      if (task !== generation) {
+        releaseResources()
+        return false
+      }
+      orderedKeys = orderedKeys.filter(key => bitmaps[key])
+      photoCount.value = orderedKeys.length
+      if (!orderedKeys.length) throw new Error('照片读取失败，请重新选择照片后再试')
+
+      if (style?.backgroundImageBlob) {
+        try {
+          backgroundBitmap = await createImageBitmap(style.backgroundImageBlob)
+        } catch {
+          backgroundBitmap = null
+        }
+      }
+      if (task !== generation) {
+        releaseResources()
+        return false
+      }
+
+      frameConfig = {
+        year, month, cells, style, template, filterCss
+      }
+      lastElapsed = -1
+      await drawAt(0)
+      ready.value = true
+      return true
+    } catch (err) {
+      releaseResources()
+      error.value = err?.message || '动态月历预览生成失败，请重试'
+      ready.value = false
+      return false
+    }
+  }
+
+  function play() {
+    if (!ready.value || !orderedKeys.length || playing.value) return
+    cancelFrame()
+    playing.value = true
+    startedAt = performance.now()
+    lastElapsed = -1
+    const task = generation
+
+    const tick = async now => {
+      if (task !== generation || !playing.value) return
+      const elapsed = Math.min(totalDuration, now - startedAt)
+      if (!frameBusy && (lastElapsed < 0 || elapsed - lastElapsed >= 12 || elapsed >= totalDuration)) {
+        frameBusy = true
+        try {
+          await drawAt(elapsed)
+          lastElapsed = elapsed
+          progress.value = totalDuration ? Math.min(1, elapsed / totalDuration) : 1
+        } catch (err) {
+          error.value = err?.message || '动态预览播放失败'
+          playing.value = false
+          cancelFrame()
+        } finally {
+          frameBusy = false
+        }
+      }
+
+      if (playing.value && elapsed < totalDuration) {
+        frameId = requestAnimationFrame(tick)
+      } else if (playing.value) {
+        playing.value = false
+        progress.value = 1
+        frameId = 0
+      }
+    }
+
+    frameId = requestAnimationFrame(tick)
+  }
+
+  function replay() {
+    if (!ready.value) return
+    cancelFrame()
+    playing.value = false
+    progress.value = 0
+    drawAt(0).then(() => play()).catch(err => {
+      error.value = err?.message || '动态预览播放失败'
+    })
+  }
+
+  function stop() {
+    generation++
+    cancelFrame()
+    playing.value = false
+    ready.value = false
+    progress.value = 0
+    frameConfig = null
+    orderedKeys = []
+    photoCount.value = 0
+    releaseResources()
+  }
+
+  return {
+    ready, playing, progress, error, photoCount,
+    prepare, play, replay, stop
+  }
+}
