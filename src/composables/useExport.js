@@ -224,8 +224,8 @@ function drawFooter(ctx, color, width, height, fontSize) {
 async function drawBackground(ctx, style, template, w, h, backgroundBitmap) {
   const hasBg = !!style.backgroundImageBlob
   if (hasBg) {
-    if (backgroundBitmap) {
-      drawCover(ctx, backgroundBitmap, 0, 0, w, h)
+    if (backgroundBitmap !== undefined) {
+      if (backgroundBitmap) drawCover(ctx, backgroundBitmap, 0, 0, w, h)
     } else {
       try {
         const bgBmp = await createImageBitmap(style.backgroundImageBlob)
