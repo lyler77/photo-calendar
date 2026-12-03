@@ -64,7 +64,7 @@ let snackbarTimer = null
 let dynamicShareWatchdog = null
 
 const {
-  style, applyTemplate, setBackgroundColor, setFilter,
+  style, applyTemplate, setBackgroundColor,
   setBackgroundImage, setOverlayMode, setTextMode, setOverlayOpacity, removeBackgroundImage,
   applyLoaded, getSnapshot
 } = useStyle()
@@ -83,7 +83,7 @@ const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave, f
 })
 
 const currentTemplate = computed(() => TEMPLATES[style.templateId] || TEMPLATES['minimal-white'])
-const currentFilterCss = computed(() => 'none')
+const currentFilterCss = 'none'
 const hasBgImage = computed(() => !!style.backgroundImageUrl)
 const lightBackgroundOverlay = computed(() => style.backgroundOverlayMode === 'light')
 const themeTextColor = computed(() => hasBgImage.value
@@ -436,9 +436,6 @@ function onApplyTemplate(id) {
 function onSetBackgroundColor(color) {
   return persistStyleChange(setBackgroundColor, color)
 }
-function onSetFilter(filter) {
-  return persistStyleChange(setFilter, filter)
-}
 function onSetOverlayOpacity(opacity) {
   return persistStyleChange(setOverlayOpacity, opacity)
 }
@@ -466,13 +463,13 @@ async function doGenerateExport() {
     if (exportType.value === 'month') {
       res = await renderMonth({
         year: year.value, month: month.value, cells: cells.value, photos,
-        style, template: currentTemplate.value, filterCss: currentFilterCss.value
+        style, template: currentTemplate.value, filterCss: currentFilterCss
       })
       track('export_single')
     } else {
       res = await renderYear({
         year: year.value, photos,
-        style, template: currentTemplate.value, filterCss: currentFilterCss.value,
+        style, template: currentTemplate.value, filterCss: currentFilterCss,
         layout: exportType.value === 'year-h' ? 'h' : 'v'
       })
       track(exportType.value === 'year-h' ? 'export_year_h' : 'export_year_v')
@@ -505,7 +502,7 @@ async function prepareDynamicPreview() {
   try {
     await prepareDynamic({
       year: year.value, month: month.value, cells: cells.value, photos,
-      style, template: currentTemplate.value, filterCss: currentFilterCss.value,
+      style, template: currentTemplate.value, filterCss: currentFilterCss,
       bpm: dynamicBpm.value, photosPerBeat: dynamicPhotosPerBeat.value
     })
     if (dynamicError.value) exportError.value = dynamicError.value
