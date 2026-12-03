@@ -6,10 +6,16 @@ import {
 } from './useExport'
 
 const FINAL_HOLD_MS = 2200
+const FRAME_RATE = 30
+const MP4_MIME_TYPES = [
+  'video/mp4;codecs=avc1.42E01E',
+  'video/mp4'
+]
 
 export function useDynamicCalendar(canvasRef) {
   const ready = ref(false)
   const playing = ref(false)
+  const recording = ref(false)
   const progress = ref(0)
   const error = ref('')
   const photoCount = ref(0)
@@ -26,12 +32,25 @@ export function useDynamicCalendar(canvasRef) {
   let currentBpm = 120
   let currentPhotosPerBeat = 2
   let frameConfig = null
+  let activeRecorder = null
+  let activeStream = null
 
   function releaseResources() {
     closeBitmaps(bitmaps)
     bitmaps = {}
     backgroundBitmap?.close?.()
     backgroundBitmap = null
+  }
+
+  function stopRecordingResources() {
+    const recorder = activeRecorder
+    activeRecorder = null
+    if (recorder && recorder.state !== 'inactive') {
+      try { recorder.stop() } catch {}
+    }
+    activeStream?.getTracks?.().forEach(track => track.stop())
+    activeStream = null
+    recording.value = false
   }
 
   function cancelFrame() {
@@ -64,6 +83,7 @@ export function useDynamicCalendar(canvasRef) {
   async function prepare(options) {
     const task = ++generation
     cancelFrame()
+    stopRecordingResources()
     playing.value = false
     ready.value = false
     error.value = ''
@@ -139,9 +159,7 @@ export function useDynamicCalendar(canvasRef) {
     }
   }
 
-  function play(options = {}) {
-    if (!ready.value || !orderedKeys.length || playing.value) return
-
+  function applyTimelineOptions(options = {}) {
     const requestedBpm = Number(options.bpm ?? currentBpm)
     const requestedGroupSize = Number(options.photosPerBeat ?? currentPhotosPerBeat)
     currentBpm = Math.max(1, requestedBpm || 120)
@@ -149,36 +167,54 @@ export function useDynamicCalendar(canvasRef) {
     intervalMs = 60000 / currentBpm / currentPhotosPerBeat
     fadeMs = Math.min(intervalMs * 0.7, 150)
     totalDuration = (orderedKeys.length - 1) * intervalMs + fadeMs + FINAL_HOLD_MS
+  }
 
+  function play(options = {}) {
+    if (!ready.value || !orderedKeys.length || playing.value) {
+      return Promise.reject(new Error('动态月历尚未准备好'))
+    }
+
+    applyTimelineOptions(options)
     cancelFrame()
     playing.value = true
+    progress.value = 0
     startedAt = performance.now()
     const task = generation
 
-    const tick = async now => {
-      if (task !== generation || !playing.value) return
-      const elapsed = Math.min(totalDuration, now - startedAt)
-      try {
-        await drawAt(elapsed)
-        progress.value = totalDuration ? Math.min(1, elapsed / totalDuration) : 1
-      } catch (err) {
-        error.value = err?.message || '动态预览播放失败'
-        playing.value = false
-        cancelFrame()
-        return
+    return new Promise((resolve, reject) => {
+      const tick = async now => {
+        if (task !== generation || !playing.value) {
+          reject(new Error('播放已取消'))
+          return
+        }
+        const elapsed = Math.min(totalDuration, now - startedAt)
+        try {
+          await drawAt(elapsed)
+          progress.value = totalDuration ? Math.min(1, elapsed / totalDuration) : 1
+        } catch (err) {
+          error.value = err?.message || '动态预览播放失败'
+          playing.value = false
+          cancelFrame()
+          reject(err)
+          return
+        }
+
+        if (task !== generation || !playing.value) {
+          reject(new Error('播放已取消'))
+          return
+        }
+        if (elapsed < totalDuration) {
+          frameId = requestAnimationFrame(tick)
+        } else {
+          playing.value = false
+          progress.value = 1
+          frameId = 0
+          resolve()
+        }
       }
 
-      if (task !== generation || !playing.value) return
-      if (elapsed < totalDuration) {
-        frameId = requestAnimationFrame(tick)
-      } else {
-        playing.value = false
-        progress.value = 1
-        frameId = 0
-      }
-    }
-
-    frameId = requestAnimationFrame(tick)
+      frameId = requestAnimationFrame(tick)
+    })
   }
 
   async function replay(options = {}) {
@@ -188,15 +224,98 @@ export function useDynamicCalendar(canvasRef) {
     progress.value = 0
     try {
       await drawAt(0)
-      play(options)
+      await play(options)
     } catch (err) {
-      error.value = err?.message || '动态预览播放失败'
+      if (err?.message !== '播放已取消') error.value = err?.message || '动态预览播放失败'
+    }
+  }
+
+  function getSupportedMp4Type() {
+    if (typeof MediaRecorder === 'undefined') {
+      throw new Error('当前浏览器不支持视频录制，请使用最新版 Safari 或 Chrome')
+    }
+    if (typeof MediaRecorder.isTypeSupported !== 'function') {
+      throw new Error('当前浏览器暂无法确认 MP4 编码支持情况')
+    }
+    const mimeType = MP4_MIME_TYPES.find(type => MediaRecorder.isTypeSupported(type))
+    if (!mimeType) {
+      throw new Error('当前浏览器不支持 MP4 视频导出，请使用最新版 iPhone Safari 或桌面 Chrome')
+    }
+    return mimeType
+  }
+
+  async function record(options = {}) {
+    if (!ready.value || !orderedKeys.length) {
+      throw new Error('请先等待动态月历预览准备完成')
+    }
+    if (playing.value || recording.value) {
+      throw new Error('动态月历正在播放，请稍后再试')
+    }
+
+    const canvas = canvasRef?.value
+    if (!canvas || typeof canvas.captureStream !== 'function') {
+      throw new Error('当前浏览器不支持画布视频录制')
+    }
+
+    const mimeType = getSupportedMp4Type()
+    const task = generation
+    let stream
+    let recorder
+    let chunks = []
+
+    try {
+      stream = canvas.captureStream(FRAME_RATE)
+      recorder = new MediaRecorder(stream, { mimeType })
+      activeStream = stream
+      activeRecorder = recorder
+      recording.value = true
+      error.value = ''
+
+      const result = new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => {
+          if (event.data?.size) chunks.push(event.data)
+        }
+        recorder.onerror = event => {
+          reject(event.error || new Error('视频录制失败，请重试'))
+        }
+        recorder.onstop = () => {
+          if (task !== generation) {
+            reject(new Error('视频导出已取消'))
+            return
+          }
+          const blob = new Blob(chunks, { type: recorder.mimeType || mimeType })
+          if (!blob.size) {
+            reject(new Error('生成的视频文件为空，请重试'))
+          } else if (!blob.type.toLowerCase().startsWith('video/mp4')) {
+            reject(new Error('浏览器返回的文件不是 MP4，已取消保存以避免格式错误'))
+          } else {
+            resolve(blob)
+          }
+        }
+      })
+
+      recorder.start(250)
+      await play(options)
+      if (recorder.state !== 'inactive') recorder.stop()
+      const blob = await result
+      return blob
+    } catch (err) {
+      if (recorder && recorder.state !== 'inactive') {
+        try { recorder.stop() } catch {}
+      }
+      throw err
+    } finally {
+      stream?.getTracks?.().forEach(track => track.stop())
+      if (activeRecorder === recorder) activeRecorder = null
+      if (activeStream === stream) activeStream = null
+      recording.value = false
     }
   }
 
   function stop() {
     generation++
     cancelFrame()
+    stopRecordingResources()
     playing.value = false
     ready.value = false
     progress.value = 0
@@ -207,7 +326,7 @@ export function useDynamicCalendar(canvasRef) {
   }
 
   return {
-    ready, playing, progress, error, photoCount,
-    prepare, play, replay, stop
+    ready, playing, recording, progress, error, photoCount,
+    prepare, play, replay, record, stop
   }
 }
