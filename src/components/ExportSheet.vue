@@ -7,12 +7,14 @@ defineProps({
   exportType: { type: String, default: 'month' },
   dynamicReady: { type: Boolean, default: false },
   dynamicPlaying: { type: Boolean, default: false },
+  dynamicRecording: { type: Boolean, default: false },
   dynamicProgress: { type: Number, default: 0 },
   dynamicPhotoCount: { type: Number, default: 0 },
   dynamicBpm: { type: Number, default: 120 },
-  dynamicPhotosPerBeat: { type: Number, default: 2 }
+  dynamicPhotosPerBeat: { type: Number, default: 2 },
+  dynamicVideoUrl: { type: String, default: '' }
 })
-defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic'])
+defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
 </script>
 
 <template>
@@ -32,7 +34,15 @@ defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photo
           <div v-if="loading" class="loading">正在准备预览…</div>
           <div v-else-if="error" class="error">{{ error }}</div>
           <template v-else-if="exportType === 'month-video'">
-            <slot name="dynamic-preview" />
+            <video
+              v-if="dynamicVideoUrl"
+              :src="dynamicVideoUrl"
+              class="preview-video"
+              controls
+              playsinline
+              preload="metadata"
+            />
+            <slot v-else name="dynamic-preview" />
           </template>
           <img v-else-if="previewUrl" :src="previewUrl" alt="预览" class="preview-img" />
         </div>
@@ -40,7 +50,7 @@ defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photo
         <template v-if="exportType === 'month-video'">
           <div class="dynamic-settings">
             <label>节奏
-              <select :value="dynamicBpm" :disabled="loading || dynamicPlaying" @change="$emit('change-bpm', Number($event.target.value))">
+              <select :value="dynamicBpm" :disabled="loading || dynamicPlaying || dynamicRecording" @change="$emit('change-bpm', Number($event.target.value))">
                 <option :value="90">90 BPM</option>
                 <option :value="100">100 BPM</option>
                 <option :value="110">110 BPM</option>
@@ -50,7 +60,7 @@ defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photo
               </select>
             </label>
             <label>每拍照片
-              <select :value="dynamicPhotosPerBeat" :disabled="loading || dynamicPlaying" @change="$emit('change-photos-per-beat', Number($event.target.value))">
+              <select :value="dynamicPhotosPerBeat" :disabled="loading || dynamicPlaying || dynamicRecording" @change="$emit('change-photos-per-beat', Number($event.target.value))">
                 <option :value="2">2 张</option>
                 <option :value="3">3 张</option>
                 <option :value="4">4 张</option>
@@ -60,10 +70,19 @@ defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photo
           <div class="dynamic-meta">{{ dynamicPhotoCount }} 张照片 · 3:4 画幅 · 最后停留约 2.2 秒</div>
           <div class="progress-track"><div class="progress-fill" :style="{ width: `${dynamicProgress * 100}%` }" /></div>
           <div class="actions">
-            <button class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying" @click="$emit('play-dynamic')">{{ dynamicProgress >= 1 ? '重新播放' : '播放预览' }}</button>
-            <button class="btn" :disabled="loading || !dynamicReady" @click="$emit('replay-dynamic')">从头播放</button>
+            <button class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('play-dynamic')">{{ dynamicProgress >= 1 && !dynamicVideoUrl ? '重新播放' : '播放预览' }}</button>
+            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('replay-dynamic')">从头播放</button>
           </div>
-          <p class="tip">这是动态效果预览，当前阶段暂不支持视频保存。</p>
+          <div class="actions">
+            <button
+              v-if="!dynamicVideoUrl"
+              class="btn primary"
+              :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording"
+              @click="$emit('record-dynamic')"
+            >{{ dynamicRecording ? '正在生成视频…' : '生成 MP4 视频' }}</button>
+            <button v-else class="btn primary" @click="$emit('save-video')">保存视频</button>
+          </div>
+          <p class="tip">{{ dynamicRecording ? '正在实时录制，请保持页面在前台，不要切换应用。' : dynamicVideoUrl ? '视频已生成。iPhone 可点击“保存视频”，在分享菜单中选择“存储视频”。' : '视频将在当前设备本地生成，照片不会上传。' }}</p>
         </template>
 
         <template v-else>
@@ -90,6 +109,7 @@ defineEmits(['close', 'save', 'copy', 'change-type', 'change-bpm', 'change-photo
 .preview-wrap { display: flex; align-items: center; justify-content: center; min-height: 220px; max-height: 50vh; background: #f7f7f7; border-radius: 10px; padding: 8px; overflow: hidden; }
 .video-preview-wrap { padding: 0; background: #f7f7f7; }
 .preview-img { max-width: 100%; max-height: 50vh; object-fit: contain; border-radius: 6px; }
+.preview-video { display: block; width: auto; max-width: 100%; max-height: 50vh; aspect-ratio: 3 / 4; background: #111; object-fit: contain; }
 :slotted(.dynamic-canvas) { display: block; width: auto; max-width: 100%; max-height: 50vh; height: auto; aspect-ratio: 3 / 4; object-fit: contain; }
 .loading, .error { font-size: 14px; color: #888; padding: 60px 0; }
 .error { color: #e54; text-align: center; padding: 24px; }
