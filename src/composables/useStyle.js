@@ -70,6 +70,7 @@ export function useStyle() {
     filter: 'original',
     backgroundImageBlob: null,
     backgroundImageUrl: '',
+    backgroundOverlayMode: 'dark',
     backgroundOverlayOpacity: 0.5
   })
 
@@ -98,11 +99,16 @@ export function useStyle() {
     if (style.backgroundImageUrl) URL.revokeObjectURL(style.backgroundImageUrl)
     style.backgroundImageBlob = blob
     style.backgroundImageUrl = URL.createObjectURL(blob)
+    style.backgroundOverlayMode = 'dark'
     style.backgroundOverlayOpacity = 0.5
   }
 
+  function setOverlayMode(mode) {
+    if (mode === 'light' || mode === 'dark') style.backgroundOverlayMode = mode
+  }
+
   function setOverlayOpacity(opacity) {
-    style.backgroundOverlayOpacity = opacity
+    style.backgroundOverlayOpacity = Math.max(0, Math.min(0.8, Number(opacity) || 0))
   }
 
   function removeBackgroundImage() {
@@ -116,6 +122,9 @@ export function useStyle() {
     if (TEMPLATES[loaded.templateId]) style.templateId = loaded.templateId
     if (loaded.backgroundColor) style.backgroundColor = loaded.backgroundColor
     if (FILTERS[loaded.filter]) style.filter = loaded.filter
+    if (loaded.backgroundOverlayMode === 'light' || loaded.backgroundOverlayMode === 'dark') {
+      style.backgroundOverlayMode = loaded.backgroundOverlayMode
+    }
     if (loaded.backgroundOverlayOpacity !== undefined) style.backgroundOverlayOpacity = loaded.backgroundOverlayOpacity
     if (loaded.backgroundImageBlob) {
       style.backgroundImageBlob = loaded.backgroundImageBlob
@@ -129,6 +138,7 @@ export function useStyle() {
       backgroundColor: style.backgroundColor,
       filter: style.filter,
       backgroundImageBlob: style.backgroundImageBlob,
+      backgroundOverlayMode: style.backgroundOverlayMode,
       backgroundOverlayOpacity: style.backgroundOverlayOpacity
     }
   }
