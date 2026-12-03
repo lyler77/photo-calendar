@@ -87,10 +87,10 @@ const currentFilterCss = computed(() => FILTERS[style.filter]?.css || 'none')
 const hasBgImage = computed(() => !!style.backgroundImageUrl)
 const lightBackgroundOverlay = computed(() => style.backgroundOverlayMode === 'light')
 const themeTextColor = computed(() => hasBgImage.value
-  ? (style.backgroundTextMode === 'dark' ? '#51463b' : '#ffffff')
+  ? (style.backgroundTextMode === 'dark' ? '#222222' : '#ffffff')
   : currentTemplate.value.textColor)
 const themeSubColor = computed(() => hasBgImage.value
-  ? (style.backgroundTextMode === 'dark' ? 'rgba(81,70,59,0.92)' : 'rgba(255,255,255,0.9)')
+  ? (style.backgroundTextMode === 'dark' ? 'rgba(34,34,34,0.82)' : 'rgba(255,255,255,0.9)')
   : currentTemplate.value.weekLabelColor)
 
 const cells = computed(() => buildMonthGrid(year.value, month.value))
