@@ -16,7 +16,7 @@ import { renderMonth, renderYear } from './composables/useExport'
 import { useDynamicCalendar } from './composables/useDynamicCalendar'
 import { track } from './composables/useTrack'
 import { compressImage, loadBitmap } from './composables/useImage'
-import { isXhsRuntime, saveImageToAlbum, saveVideoToAlbum, publishVideoNote, getGuideSeen, setGuideSeen } from './platform/xhs'
+import { isXhsRuntime, saveImageToAlbum, publishVideoNote, getWindowContentTop, getGuideSeen, setGuideSeen } from './platform/xhs'
 
 const now = new Date()
 const year = ref(now.getFullYear())
@@ -50,6 +50,7 @@ const exportPreviewBlob = ref(null)
 const captionVisible = ref(false)
 const captionText = ref('')
 const xhsMode = __XHS_MINITOOL__ || isXhsRuntime()
+const xhsContentTop = ref(30)
 const exportType = ref('month')
 const dynamicVideoUrl = ref('')
 const dynamicVideoFile = ref(null)
@@ -112,6 +113,11 @@ function onDocumentVisibilityChange() {
 onMounted(async () => {
   document.addEventListener('visibilitychange', onDocumentVisibilityChange)
   track('app_open')
+  if (xhsMode) {
+    try { xhsContentTop.value = await getWindowContentTop() } catch (error) {
+      console.warn('读取小红书窗口安全区失败，使用默认顶部间距', error)
+    }
+  }
   const loadedStyle = await init()
   if (loadedStyle) applyLoaded(loadedStyle)
   if (loadError.value) return
@@ -580,25 +586,14 @@ async function onRecordDynamic() {
   }
 }
 
-async function onSaveDynamicVideoToAlbum() {
-  const file = dynamicVideoFile.value
-  if (!file) return
-  try {
-    await saveVideoToAlbum(file)
-    track('dynamic_video_album_save')
-    showSnackbar('视频已保存到系统相册。', '', null, 4000)
-  } catch (error) {
-    showSnackbar(error && error.message ? error.message : '暂时无法保存视频到相册，请使用发布笔记方式保存。', '', null, 6000)
-  }
-}
-
 async function onSaveDynamicVideo() {
   const file = dynamicVideoFile.value
   if (!file || !dynamicVideoUrl.value) return
 
   if (xhsMode) {
     try {
-      await publishVideoNote(file, '我的照片月历')
+      const content = `我的 ${year.value}年${month.value}月照片月历｜把相册里的日子拼回来了 📅✨\n#照片月历 #生活记录`
+      await publishVideoNote(file, '我的照片月历', content)
       track('dynamic_video_post')
       showSnackbar('已打开小红书笔记发布页，可以继续编辑并发布视频。', '', null, 5000)
     } catch (error) {
@@ -766,7 +761,7 @@ function showPrivacy() {
     </section>
   </div>
 
-  <main class="app" :class="{ 'xhs-mini-tool': xhsMode }">
+  <main class="app" :class="{ 'xhs-mini-tool': xhsMode }" :style="xhsMode ? { paddingTop: xhsContentTop + 'px' } : null">
     <header class="header">
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goPrev">‹</button>
       <button class="title-wrap" type="button" @click="openMonthPicker">
@@ -902,7 +897,6 @@ function showPrivacy() {
       @replay-dynamic="onReplayDynamic"
       @record-dynamic="onRecordDynamic"
       @save-video="onSaveDynamicVideo"
-      @save-video-album="onSaveDynamicVideoToAlbum"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
