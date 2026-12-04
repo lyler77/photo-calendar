@@ -31,7 +31,7 @@ export default defineConfig({
     cssCodeSplit: false,
     sourcemap: false,
     lib: {
-      entry: resolve(projectRoot, 'src/main.js'),
+      entry: resolve(projectRoot, 'xhs/main.js'),
       name: 'PhotoCalendar',
       formats: ['iife'],
       fileName: function () { return 'assets/app.js' },
