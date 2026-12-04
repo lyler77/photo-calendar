@@ -71,6 +71,24 @@ async function getCapabilities() {
   return capabilityPromise
 }
 
+export async function getWindowContentTop() {
+  const fallback = 30
+  try {
+    const caps = await getCapabilities()
+    if (caps.version < 9490 || typeof caps.miniTool.getWindowInfo !== 'function') return fallback
+    const info = await caps.miniTool.getWindowInfo()
+    const safeTop = Number(info && info.safeArea && info.safeArea.top) || 0
+    const menu = info && info.menuButtons ? info.menuButtons : {}
+    const capsule = menu.capsule
+    const validRect = rect => rect && Number(rect.width) > 0 && Number(rect.height) > 0
+    const buttons = validRect(capsule) ? [capsule] : [menu.back, menu.me, menu.share].filter(validRect)
+    const buttonBottom = buttons.reduce((max, rect) => Math.max(max, Number(rect.bottom) || 0), safeTop)
+    return Math.max(fallback, buttonBottom + 8, safeTop + 8)
+  } catch (error) {
+    return fallback
+  }
+}
+
 async function requireStorage() {
   const caps = await getCapabilities()
   if (caps.version < STORAGE_MIN_VERSION) {
@@ -379,7 +397,7 @@ export async function saveVideoToAlbum(blob) {
   return true
 }
 
-export async function publishVideoNote(blob, title) {
+export async function publishVideoNote(blob, title, content) {
   const caps = await getCapabilities()
   if (caps.version < 9430) {
     throw new Error('视频笔记发布页需要小红书客户端 9.43.0 或更新版本，请升级客户端后重试')
@@ -393,6 +411,7 @@ export async function publishVideoNote(blob, title) {
   if (!temp || !temp.filePath) throw new Error('视频临时文件创建失败')
   await caps.miniTool.postNote({
     title: title || '我的照片月历',
+    content: content || '把相册里的日子拼回来了 📅✨\n#照片月历 #生活记录',
     pageType: 'video_publish',
     mediaInfo: { video_resources: { video_url: temp.filePath } }
   })
