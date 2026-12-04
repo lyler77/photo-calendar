@@ -33,9 +33,11 @@ async function getLaunchOptions() {
   if (launchOptionsPromise) return launchOptionsPromise
   launchOptionsPromise = (async function () {
     const xhs = typeof window !== 'undefined' ? window.xhs : null
-    if (xhs && xhs.launchOptions) return xhs.launchOptions
+    const syncOptions = xhs && xhs.launchOptions
+    if (readBuildVersion(syncOptions) !== null) return syncOptions
     const miniTool = getMiniTool()
     if (!miniTool || typeof miniTool.getLaunchOptions !== 'function') {
+      if (syncOptions) return syncOptions
       throw new Error('无法读取小红书小工具运行信息，请升级客户端后重试')
     }
     return miniTool.getLaunchOptions()
@@ -254,7 +256,7 @@ export async function saveProjectToXhs(data) {
   if (style.backgroundImagePath) currentPaths.push(style.backgroundImagePath)
   oldPaths.concat(previous && previous.pendingPaths ? previous.pendingPaths : []).forEach(function (path) {
     if (path && currentPaths.indexOf(path) < 0 && !keep.has(path)) {
-      miniTool.unlink({ filePath: path }).catch(function () {})
+      try { Promise.resolve(miniTool.unlink({ filePath: path })).catch(function () {}) } catch (error) {}
     }
   })
   return true
