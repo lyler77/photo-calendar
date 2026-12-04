@@ -23,7 +23,7 @@ body {
 }
 
 /* 统一键盘操作时的焦点提示，不影响鼠标和触屏下的外观 */
-:where(button, a, input, select, textarea, [role="button"]):focus-visible {
+button:focus, a:focus, input:focus, select:focus, textarea:focus, [role="button"]:focus {
   outline: 2px solid #777;
   outline-offset: 2px;
 }
