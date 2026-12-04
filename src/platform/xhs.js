@@ -205,20 +205,23 @@ export async function saveProjectToXhs(data) {
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]
     const entry = sourceEntries[key]
-    const path = photoPath(root, key, suffix)
-    await writeBlob(path, entry.blob, miniTool, chunkBytes)
+    let path = entry.filePath || ''
+    if (!path) {
+      path = photoPath(root, key, suffix)
+      await writeBlob(path, entry.blob, miniTool, chunkBytes)
+      newPaths.push(path)
+    }
     entries[key] = { filePath: path, width: entry.width, height: entry.height }
-    newPaths.push(path)
   }
 
   let style = Object.assign({}, data.style || {})
-  if (style.backgroundImageBlob) {
+  if (style.backgroundImageBlob && !style.backgroundImagePath) {
     const bgPath = baseDir + '/background-' + suffix + '.jpg'
     await writeBlob(bgPath, style.backgroundImageBlob, miniTool, chunkBytes)
     style.backgroundImagePath = bgPath
-    delete style.backgroundImageBlob
     newPaths.push(bgPath)
   }
+  delete style.backgroundImageBlob
 
   if (previous && previous.entries) {
     Object.keys(previous.entries).forEach(function (key) {
@@ -280,7 +283,7 @@ export async function loadProjectFromXhs() {
     const key = keys[i]
     const entry = record.entries[key]
     const blob = await readBlob(entry.filePath, fileSystem.miniTool, chunkBytes)
-    entries[key] = { blob: blob, width: entry.width, height: entry.height }
+    entries[key] = { blob: blob, width: entry.width, height: entry.height, filePath: entry.filePath }
   }
   const style = Object.assign({}, record.style || {})
   if (style.backgroundImagePath) {
@@ -303,7 +306,7 @@ export async function saveProject(data) {
 export async function saveImageToAlbum(blob) {
   const caps = await getCapabilities()
   if (caps.version < 9420) throw new Error('保存图片需要小红书客户端 9.42.0 或更新版本，请升级客户端')
-  if (typeof caps.miniTool.saveImageToPhotosAlbum !== 'function') {
+  if (typeof caps.miniTool.saveImageToPhotosAlbum !== 'function' || typeof caps.miniTool.writeTempFile !== 'function') {
     throw new Error('当前小红书客户端不支持保存图片，请升级客户端后重试')
   }
   const data = await readBlobAsBase64(blob)
