@@ -9,7 +9,7 @@ defineEmits(['close'])
   <Transition name="fade">
     <div v-if="url" class="viewer" @click="$emit('close')">
       <img :src="url" alt="" />
-      <button class="close" @click.stop="$emit('close')">×</button>
+      <button class="close viewer-close" @click.stop="$emit('close')">×</button>
     </div>
   </Transition>
 </template>
