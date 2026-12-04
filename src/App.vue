@@ -16,7 +16,7 @@ import { renderMonth, renderYear } from './composables/useExport'
 import { useDynamicCalendar } from './composables/useDynamicCalendar'
 import { track } from './composables/useTrack'
 import { compressImage, loadBitmap } from './composables/useImage'
-import { isXhsRuntime, saveImageToAlbum, publishVideoNote } from './platform/xhs'
+import { isXhsRuntime, saveImageToAlbum, publishVideoNote, getGuideSeen, setGuideSeen } from './platform/xhs'
 
 const now = new Date()
 const year = ref(now.getFullYear())
@@ -49,7 +49,7 @@ const exportPreviewUrl = ref('')
 const exportPreviewBlob = ref(null)
 const captionVisible = ref(false)
 const captionText = ref('')
-const xhsMode = isXhsRuntime()
+const xhsMode = __XHS_MINITOOL__ || isXhsRuntime()
 const exportType = ref('month')
 const dynamicVideoUrl = ref('')
 const dynamicVideoFile = ref(null)
@@ -114,7 +114,8 @@ onMounted(async () => {
   if (loadedStyle) applyLoaded(loadedStyle)
   if (loadError.value) return
   if (xhsMode) {
-    guideVisible.value = Object.keys(photos).length === 0
+    const seen = await getGuideSeen().catch(() => false)
+    guideVisible.value = Object.keys(photos).length === 0 && !seen
   } else {
     try {
       guideVisible.value = Object.keys(photos).length === 0 &&
@@ -210,7 +211,9 @@ function openBatchPicker() {
 
 function dismissGuide() {
   guideVisible.value = false
-  if (!xhsMode) {
+  if (xhsMode) {
+    setGuideSeen().catch(() => {})
+  } else {
     try {
       localStorage.setItem('photo_calendar_guide_seen', '1')
     } catch {
