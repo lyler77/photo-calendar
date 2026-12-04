@@ -96,3 +96,14 @@ html:not(.supports-flex-gap) .xhs-mini-tool .batch-actions > * + * { margin-left
 html:not(.supports-flex-gap) .xhs-mini-tool .privacy-content > * + * { margin-top: 19px; }
 html:not(.supports-flex-gap) .xhs-mini-tool .import-actions > * + * { margin-top: 7px; }
 html:not(.supports-flex-gap) .xhs-mini-tool .bottom-bar > * + * { margin-left: 10px; }
+
+
+/* Give the mini-tool page a deliberate top breathing space below the host chrome. */
+.xhs-mini-tool {
+  padding-top: 30px;
+}
+@supports (padding: env(safe-area-inset-top)) {
+  .xhs-mini-tool {
+    padding-top: calc(30px + env(safe-area-inset-top, 0px));
+  }
+}
