@@ -128,8 +128,11 @@ async function writeBlob(filePath, blob, miniTool, chunkBytes) {
     const part = blob.slice(position, Math.min(blob.size, position + chunkBytes))
     const base64 = await readBlobAsBase64(part)
     const args = { filePath: filePath, data: base64, encoding: 'base64' }
-    if (first) await miniTool.writeFile(args)
-    else await miniTool.appendFile(args)
+    const result = first ? await miniTool.writeFile(args) : await miniTool.appendFile(args)
+    const expectedMethod = first ? 'writeFile:ok' : 'appendFile:ok'
+    if (!result || result.errMsg !== expectedMethod || Number(result.writtenBytes) !== part.size) {
+      throw new Error('小红书本地文件写入未完整确认，请勿刷新或关闭页面')
+    }
     first = false
     position += part.size
   }
@@ -138,7 +141,8 @@ async function writeBlob(filePath, blob, miniTool, chunkBytes) {
 
 async function readBlob(filePath, miniTool, chunkBytes) {
   const stat = await miniTool.statFile({ filePath: filePath })
-  const size = stat && Number(stat.size)
+  if (!stat || stat.errMsg !== 'statFile:ok') throw new Error('无法读取已保存照片的文件信息')
+  const size = Number(stat.size)
   if (!Number.isFinite(size) || size < 0) throw new Error('无法读取已保存照片的文件信息')
   const parts = []
   let position = 0
@@ -149,7 +153,7 @@ async function readBlob(filePath, miniTool, chunkBytes) {
       position: position,
       length: Math.min(chunkBytes, size - position)
     })
-    if (!result || typeof result.data !== 'string' || !result.bytesRead) {
+    if (!result || result.errMsg !== 'readFile:ok' || typeof result.data !== 'string' || !result.bytesRead) {
       throw new Error('已保存照片读取不完整，请勿清理小红书本地数据')
     }
     parts.push(base64ToBytes(result.data))
@@ -183,8 +187,11 @@ export async function saveProjectToXhs(data) {
   const photoDir = baseDir + '/photos'
   const info = await miniTool.getFileStorageInfo()
   const chunkBytes = Number(info && info.writeChunkMaxBytes)
-  if (!Number.isFinite(chunkBytes) || chunkBytes < 3) {
-    throw new Error('无法确认小红书文件写入分片限制，作品尚未保存')
+  const usedBytes = Number(info && info.usedBytes)
+  const limitBytes = Number(info && info.limitBytes)
+  const tmpUsedBytes = Number(info && info.tmpUsedBytes)
+  if (!Number.isFinite(chunkBytes) || chunkBytes < 3 || !Number.isFinite(usedBytes) || !Number.isFinite(limitBytes) || !Number.isFinite(tmpUsedBytes)) {
+    throw new Error('无法确认小红书文件存储容量或分片限制，作品尚未保存')
   }
   await miniTool.mkdir({ dirPath: baseDir, recursive: true })
   await miniTool.mkdir({ dirPath: photoDir, recursive: true })
@@ -203,6 +210,16 @@ export async function saveProjectToXhs(data) {
   const oldPaths = []
   const sourceEntries = data.entries || {}
   const keys = Object.keys(sourceEntries)
+  let bytesRequired = 0
+  for (let i = 0; i < keys.length; i++) {
+    if (!sourceEntries[keys[i]].filePath) bytesRequired += Number(sourceEntries[keys[i]].blob && sourceEntries[keys[i]].blob.size) || 0
+  }
+  if (data.style && data.style.backgroundImageBlob && !data.style.backgroundImagePath) {
+    bytesRequired += Number(data.style.backgroundImageBlob.size) || 0
+  }
+  if (bytesRequired > limitBytes - usedBytes - tmpUsedBytes) {
+    throw new Error('小红书本地空间不足，照片尚未保存。请先导出作品并清理空间后重试')
+  }
 
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i]
@@ -307,7 +324,6 @@ export async function saveProject(data) {
 
 export async function saveImageToAlbum(blob) {
   const caps = await getCapabilities()
-  if (caps.version < 9420) throw new Error('保存图片需要小红书客户端 9.42.0 或更新版本，请升级客户端')
   if (typeof caps.miniTool.saveImageToPhotosAlbum !== 'function' || typeof caps.miniTool.writeTempFile !== 'function') {
     throw new Error('当前小红书客户端不支持保存图片，请升级客户端后重试')
   }
