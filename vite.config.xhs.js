@@ -7,6 +7,10 @@ import { copyFileSync, mkdirSync } from 'node:fs'
 const projectRoot = dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  define: { __XHS_MINITOOL__: true },
+  resolve: {
+    alias: [{ find: './useDraftDB', replacement: resolve(projectRoot, 'xhs/useDraftDB.js') }]
+  },
   plugins: [
     vue(),
     {
