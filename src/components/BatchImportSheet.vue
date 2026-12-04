@@ -295,7 +295,7 @@ watch(startDate, () => assignMissingDates())
 .replace-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; max-height:52vh; overflow:auto; padding:2px; }
 .replace-choice { min-width:0; display:flex; flex-direction:column; align-items:center; gap:6px; padding:7px; border:1px solid #eee; border-radius:10px; background:#fff; color:#777; font-size:11px; }
 .replace-choice.chosen { border:2px solid #333; padding:6px; color:#222; background:#fafafa; }
-.replace-choice img,.replace-choice .image-placeholder { width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; }
+.replace-choice img,.replace-choice .image-placeholder { width:100%; height:76px; object-fit:cover; border-radius:6px; }
 .replace-choice small { font-size:9px; }
 .date-group { border:1px solid #eee; border-radius:10px; padding:8px; }
 .group-main { display:flex; align-items:center; gap:9px; min-height:48px; }
