@@ -23,7 +23,8 @@ defineEmits(['action', 'close'])
 .snackbar-wrapper {
   position: fixed;
   /* 改成距离底部 90px，不挡按钮也不挡顶部 */
-  bottom: calc(90px + env(safe-area-inset-bottom));
+  bottom: 90px;
+  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
   left: 0;
   width: 100%;
   display: flex;
