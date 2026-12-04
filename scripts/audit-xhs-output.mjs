@@ -46,39 +46,39 @@ if (!fs.existsSync(path.join(root, 'assets', 'style.css'))) errors.push('expecte
 
 if (fs.existsSync(htmlPath)) {
   const html = fs.readFileSync(htmlPath, 'utf8')
-  if (/<script(?![^>]*\\bsrc=)[^>]*>/i.test(html)) errors.push('inline script is forbidden')
+  if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) errors.push('inline script is forbidden')
   if (/<script[^>]*type=["']module["']/i.test(html)) errors.push('module scripts are forbidden')
-  if (/https?:\\/\\//i.test(html)) errors.push('external network references are forbidden in index.html')
-  if (!/<script[^>]*src=["']\\.\\/assets\\/app\\.js["'][^>]*><\\/script>/i.test(html)) {
+  if (/https?:\/\//i.test(html)) errors.push('external network references are forbidden in index.html')
+  if (!/<script[^>]*src=["']\.\/assets\/app\.js["'][^>]*><\/script>/i.test(html)) {
     errors.push('index.html must load ./assets/app.js as an external classic script')
   }
 }
 
-const js = jsFiles.map(function (file) { return fs.readFileSync(file, 'utf8') }).join('\\n')
+const js = jsFiles.map(function (file) { return fs.readFileSync(file, 'utf8') }).join('\n')
 const forbidden = [
-  ['network fetch', /\\bfetch\\s*\\(/],
+  ['network fetch', /\bfetch\s*\(/],
   ['XMLHttpRequest', /XMLHttpRequest/],
-  ['WebSocket', /new\\s+WebSocket\\s*\\(/],
-  ['EventSource', /new\\s+EventSource\\s*\\(/],
-  ['WebRTC', /new\\s+RTCPeerConnection\\s*\\(/],
-  ['IndexedDB', /\\bindexedDB\\b/i],
-  ['localStorage', /\\blocalStorage\\b/],
-  ['sessionStorage', /\\bsessionStorage\\b/],
-  ['clipboard API', /navigator\\.clipboard/],
-  ['document.execCommand', /document\\.execCommand/],
-  ['dynamic code execution', /\\beval\\s*\\(|new\\s+Function\\s*\\(/],
+  ['WebSocket', /new\s+WebSocket\s*\(/],
+  ['EventSource', /new\s+EventSource\s*\(/],
+  ['WebRTC', /new\s+RTCPeerConnection\s*\(/],
+  ['IndexedDB', /\bindexedDB\b/i],
+  ['localStorage', /\blocalStorage\b/],
+  ['sessionStorage', /\bsessionStorage\b/],
+  ['clipboard API', /navigator\.clipboard/],
+  ['document.execCommand', /document\.execCommand/],
+  ['dynamic code execution', /\beval\s*\(|new\s+Function\s*\(/],
   ['WebAssembly', /WebAssembly/],
-  ['Worker', /new\\s+(Shared)?Worker\\s*\\(/],
-  ['service worker', /navigator\\.serviceWorker/],
-  ['window.open', /window\\.open\\s*\\(/],
-  ['download attribute', /\\.download\\s*=/],
+  ['Worker', /new\s+(Shared)?Worker\s*\(/],
+  ['service worker', /navigator\.serviceWorker/],
+  ['window.open', /window\.open\s*\(/],
+  ['download attribute', /\.download\s*=/],
   ['fullscreen API', /requestFullscreen/]
 ]
 for (const item of forbidden) {
   if (item[1].test(js)) errors.push('forbidden capability detected: ' + item[0])
 }
 
-const css = cssFiles.map(function (file) { return fs.readFileSync(file, 'utf8') }).join('\\n')
+const css = cssFiles.map(function (file) { return fs.readFileSync(file, 'utf8') }).join('\n')
 const modernCss = ['aspect-ratio', 'backdrop-filter', '100dvh', '100svh', ':focus-visible', 'inset:', 'clamp(', 'min(', 'max(']
 for (const token of modernCss) {
   if (css.indexOf(token) >= 0) warnings.push('CSS compatibility review required for: ' + token)
