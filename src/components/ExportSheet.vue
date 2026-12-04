@@ -14,7 +14,7 @@ defineProps({
   dynamicVideoUrl: { type: String, default: '' },
   xhsMode: { type: Boolean, default: false }
 })
-defineEmits(['close', 'save', 'save-video', 'save-video-album', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
+defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
 </script>
 
 <template>
@@ -85,12 +85,11 @@ defineEmits(['close', 'save', 'save-video', 'save-video-album', 'copy', 'change-
               {{ dynamicRecording ? '正在生成…' : '生成 MP4' }}
             </button>
             <template v-else>
-              <button v-if="xhsMode" class="btn" @click="$emit('save-video-album')">保存到相册</button>
               <button class="btn primary" @click="$emit('save-video')">{{ xhsMode ? '发布笔记' : '保存视频' }}</button>
             </template>
           </div>
 
-          <p v-if="dynamicRecording || dynamicVideoUrl" class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : (xhsMode ? '视频已生成。这里显示动态预览；可保存到相册，或带入笔记发布页。' : '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。') }}</p>
+          <p v-if="dynamicRecording || dynamicVideoUrl" class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : (xhsMode ? '视频已生成。这里显示动态预览；可带入笔记发布页，并自动填写默认文案。' : '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。') }}</p>
         </template>
 
         <template v-else>
