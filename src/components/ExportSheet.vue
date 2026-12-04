@@ -105,7 +105,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 
 <style scoped>
 .mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 150; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 0 18px calc(16px + env(safe-area-inset-bottom)); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
+.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 0 18px 16px; padding: 0 18px calc(16px + env(safe-area-inset-bottom, 0px)); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
 .sheet-topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; height: 38px; margin: 0 -18px 8px; padding: 0 14px; background: #fff; border-radius: 18px 18px 0 0; }
 .handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; }
 .sheet-close { position: absolute; right: 14px; top: 4px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #f2f2f0; color: #555; font: 23px/1 Arial, sans-serif; cursor: pointer; }
