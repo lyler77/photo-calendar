@@ -276,7 +276,7 @@ watch(startDate, () => assignMissingDates())
 
 <style scoped>
 .batch-mask { position:fixed; inset:0; z-index:180; background:rgba(0,0,0,.45); display:flex; align-items:flex-end; justify-content:center; }
-.batch-sheet { width:100%; max-width:560px; max-height:92vh; overflow:auto; background:#fff; color:#222; border-radius:16px 16px 0 0; padding:18px 18px calc(18px + env(safe-area-inset-bottom)); box-sizing:border-box; }
+.batch-sheet { width:100%; max-width:560px; max-height:92vh; overflow:auto; background:#fff; color:#222; border-radius:16px 16px 0 0; padding:18px 18px 18px; padding:18px 18px calc(18px + env(safe-area-inset-bottom, 0px)); box-sizing:border-box; }
 .batch-header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
 .batch-header h2 { font-size:18px; margin:0; font-weight:600; }
 .close { display:grid; place-items:center; flex:0 0 34px; width:34px; height:34px; box-sizing:border-box; padding:0; margin:0; border:0; -webkit-appearance:none; appearance:none; background:#f3f3f3; border-radius:50%; font-family:Arial,sans-serif; font-size:21px; font-weight:400; line-height:1; color:#555; text-align:center; }
