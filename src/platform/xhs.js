@@ -18,7 +18,7 @@ function readBuildVersion(options) {
   const env = options && options.miniToolEnv
   const value = env && env.buildVersion
   if (typeof value !== 'number' && typeof value !== 'string') return null
-  if (!/^[1-9]\\d{6,}$/.test(String(value))) return null
+  if (!/^[1-9]\d{6,}$/.test(String(value))) return null
   const version = Number(value)
   return Number.isSafeInteger(version) ? version : null
 }
@@ -218,8 +218,6 @@ async function saveProjectToXhs(data) {
     style.backgroundImagePath = bgPath
     delete style.backgroundImageBlob
     newPaths.push(bgPath)
-  } else if (previous && previous.style && previous.style.backgroundImagePath) {
-    style.backgroundImagePath = previous.style.backgroundImagePath
   }
 
   if (previous && previous.entries) {
