@@ -96,7 +96,8 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
             <button class="btn primary" :disabled="loading || !previewUrl" @click="$emit('save')">{{ xhsMode ? '保存到相册' : '保存图片' }}</button>
             <button class="btn" :disabled="loading || !previewUrl" @click="$emit('copy')">{{ xhsMode ? '查看文案' : '复制文案' }}</button>
           </div>
-          <p class="tip">{{ xhsMode ? '导出高清 JPEG，点击上方按钮保存到系统相册。' : '导出高清 JPEG。iPhone 用户请直接长按上方图片，选择“存储到照片”。' }}</p>
+          <p v-if="xhsMode" class="tip">导出高清 JPEG，点击上方按钮保存到系统相册。</p>
+          <p v-else class="tip">导出高清 JPEG。<br>iPhone 用户请直接<b>长按上方图片</b>，选择“存储到照片”。</p>
         </template>
       </div>
     </div>
