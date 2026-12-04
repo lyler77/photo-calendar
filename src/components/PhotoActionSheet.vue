@@ -33,7 +33,8 @@ defineEmits(['replace', 'view', 'delete', 'close'])
   max-width: 560px;
   background: #fff;
   border-radius: 16px 16px 0 0;
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 0 8px;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
 }
