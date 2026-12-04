@@ -117,7 +117,8 @@ function onOpacityChange(e) {
   max-width: 560px;
   background: #fff;
   border-radius: 16px 16px 0 0;
-  padding: 8px 18px calc(16px + env(safe-area-inset-bottom));
+  padding: 8px 18px 16px;
+  padding: 8px 18px calc(16px + env(safe-area-inset-bottom, 0px));
   max-height: 80vh;
   overflow-y: auto;
 }
