@@ -338,14 +338,14 @@ export async function publishVideoNote(blob, title) {
 export async function getGuideSeen() {
   const caps = await requireStorage()
   const result = await caps.miniTool.getStorage({ key: 'photo-calendar-guide-seen' })
-  return !!(result && result.data === '1')
+  return !!(result && result.data === 'true')
 }
 
 export async function setGuideSeen() {
   const caps = await requireStorage()
   const result = await caps.miniTool.setStorage({
     key: 'photo-calendar-guide-seen',
-    data: JSON.stringify('1')
+    data: JSON.stringify(true)
   })
   if (!result || result.errMsg !== 'setStorage:ok') {
     throw new Error('引导状态暂未保存')
