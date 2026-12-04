@@ -178,7 +178,7 @@ function photoPath(root, key, suffix) {
   return root + '/photo-calendar/photos/' + key.replace(/[^0-9-]/g, '') + '-' + suffix + '.jpg'
 }
 
-export async function saveProjectToXhs(data) {
+async function saveProjectToXhsInternal(data) {
   const storage = await requireStorage()
   const fileSystem = await requireFileSystem()
   const miniTool = fileSystem.miniTool
@@ -277,6 +277,26 @@ export async function saveProjectToXhs(data) {
     }
   })
   return true
+}
+
+
+/**
+ * Some embedded-client storage bridges may leave a request pending instead of
+ * resolving/rejecting it. Bound the wait so import UI can recover and report
+ * that persistence was not confirmed.
+ */
+export async function saveProjectToXhs(data) {
+  let timer = null;
+  const timeout = new Promise(function (_, reject) {
+    timer = setTimeout(function () {
+      reject(new Error('小红书本地保存响应超时，照片已加入当前页面，但尚未确认保存。请先导出备份后再继续操作。'));
+    }, 45000);
+  });
+  try {
+    return await Promise.race([saveProjectToXhsInternal(data), timeout]);
+  } finally {
+    if (timer !== null) clearTimeout(timer);
+  }
 }
 
 export async function loadProjectFromXhs() {
