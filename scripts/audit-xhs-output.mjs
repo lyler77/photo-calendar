@@ -55,6 +55,9 @@ if (fs.existsSync(htmlPath)) {
 }
 
 const js = jsFiles.map(function (file) { return fs.readFileSync(file, 'utf8') }).join('\n')
+if (/\bprocess\s*\.\s*env\s*\.\s*NODE_ENV\b/.test(js)) {
+  errors.push('unreplaced Node.js process.env.NODE_ENV reference found in JavaScript bundle')
+}
 const forbidden = [
   ['network fetch', /\bfetch\s*\(/],
   ['XMLHttpRequest', /XMLHttpRequest/],
