@@ -16,6 +16,7 @@ import { renderMonth, renderYear } from './composables/useExport'
 import { useDynamicCalendar } from './composables/useDynamicCalendar'
 import { track } from './composables/useTrack'
 import { compressImage, loadBitmap } from './composables/useImage'
+import { isXhsRuntime, saveImageToAlbum, publishVideoNote } from './platform/xhs'
 
 const now = new Date()
 const year = ref(now.getFullYear())
@@ -45,6 +46,10 @@ const exportVisible = ref(false)
 const exportLoading = ref(false)
 const exportError = ref('')
 const exportPreviewUrl = ref('')
+const exportPreviewBlob = ref(null)
+const captionVisible = ref(false)
+const captionText = ref('')
+const xhsMode = isXhsRuntime()
 const exportType = ref('month')
 const dynamicVideoUrl = ref('')
 const dynamicVideoFile = ref(null)
@@ -108,11 +113,15 @@ onMounted(async () => {
   const loadedStyle = await init()
   if (loadedStyle) applyLoaded(loadedStyle)
   if (loadError.value) return
-  try {
-    guideVisible.value = Object.keys(photos).length === 0 &&
-      localStorage.getItem('photo_calendar_guide_seen') !== '1'
-  } catch {
+  if (xhsMode) {
     guideVisible.value = Object.keys(photos).length === 0
+  } else {
+    try {
+      guideVisible.value = Object.keys(photos).length === 0 &&
+        localStorage.getItem('photo_calendar_guide_seen') !== '1'
+    } catch {
+      guideVisible.value = Object.keys(photos).length === 0
+    }
   }
 })
 
@@ -201,10 +210,12 @@ function openBatchPicker() {
 
 function dismissGuide() {
   guideVisible.value = false
-  try {
-    localStorage.setItem('photo_calendar_guide_seen', '1')
-  } catch {
-    // 浏览器禁用本地存储时，不影响照片月历的使用
+  if (!xhsMode) {
+    try {
+      localStorage.setItem('photo_calendar_guide_seen', '1')
+    } catch {
+      // 浏览器禁用本地存储时，不影响照片月历的使用
+    }
   }
 }
 function startFromGuide() {
@@ -457,6 +468,7 @@ async function doGenerateExport() {
   if (exportPreviewUrl.value) {
     URL.revokeObjectURL(exportPreviewUrl.value)
     exportPreviewUrl.value = ''
+    exportPreviewBlob.value = null
   }
   try {
     let res
@@ -474,6 +486,7 @@ async function doGenerateExport() {
       })
       track(exportType.value === 'year-h' ? 'export_year_h' : 'export_year_v')
     }
+    exportPreviewBlob.value = res.blob
     exportPreviewUrl.value = URL.createObjectURL(res.blob)
     track('export_success', { type: exportType.value })
   } catch (err) {
@@ -562,9 +575,20 @@ async function onRecordDynamic() {
   }
 }
 
-function onSaveDynamicVideo() {
+async function onSaveDynamicVideo() {
   const file = dynamicVideoFile.value
   if (!file || !dynamicVideoUrl.value) return
+
+  if (xhsMode) {
+    try {
+      await publishVideoNote(file, '我的照片月历')
+      track('dynamic_video_post')
+      showSnackbar('已打开小红书笔记发布页，可以继续编辑并发布视频。', '', null, 5000)
+    } catch (error) {
+      showSnackbar(error && error.message ? error.message : '暂时无法打开视频发布页，请稍后重试', '', null, 6000)
+    }
+    return
+  }
 
   const userAgent = navigator.userAgent || ''
   const isAppleMobile = /iPhone|iPad|iPod/i.test(userAgent) ||
@@ -646,8 +670,19 @@ function onDynamicPhotosPerBeatChange(value) {
   prepareDynamicPreview()
 }
 
-function saveExport() {
+async function saveExport() {
   if (!exportPreviewUrl.value) return
+  if (xhsMode) {
+    if (!exportPreviewBlob.value) return
+    try {
+      await saveImageToAlbum(exportPreviewBlob.value)
+      track('save_click', { type: exportType.value })
+      showSnackbar('图片已保存到系统相册')
+    } catch (error) {
+      showSnackbar(error && error.message ? error.message : '保存图片失败，请检查相册权限后重试', '', null, 6000)
+    }
+    return
+  }
   const a = document.createElement('a')
   a.href = exportPreviewUrl.value
   const suffix = exportType.value === 'month' ? '单月' : (exportType.value === 'year-h' ? '全年横版' : '全年竖版')
@@ -665,6 +700,11 @@ async function copyCaption() {
     : `${year.value}年`
   const text = `我的 ${period}照片月历｜把相册里的日子拼回来了 📅✨
 #照片月历 #生活记录`
+  if (xhsMode) {
+    captionText.value = text
+    captionVisible.value = true
+    return
+  }
   try {
     await navigator.clipboard.writeText(text)
     track('caption_copy')
@@ -766,15 +806,15 @@ function showPrivacy() {
         <div class="privacy-content">
           <section class="privacy-section">
             <h3>照片与作品</h3>
-            <p>你添加的照片和制作的月历仅保存在当前设备的浏览器中，不会上传到我们的服务器。</p>
+            <p>{{ xhsMode ? '你添加的照片和制作的月历仅保存在当前小工具的本地空间，不会上传到我们的服务器。' : '你添加的照片和制作的月历仅保存在当前设备的浏览器中，不会上传到我们的服务器。' }}</p>
           </section>
-          <section class="privacy-section">
+          <section v-if="!xhsMode" class="privacy-section">
             <h3>使用情况统计</h3>
             <p>我们会统计页面访问量及部分操作情况，例如月份切换、照片导入数量和导出类型，用于了解产品的使用情况、持续改进体验。</p>
             <p>统计信息不包含你的照片内容、文件名或拍摄日期。</p>
           </section>
           <section class="privacy-note">
-            <p>请注意：清理浏览器数据或更换设备，可能导致已保存的作品丢失。建议及时导出并妥善保存。</p>
+            <p>{{ xhsMode ? '卸载小红书、清理小工具数据或更换设备，可能导致已保存的作品丢失。建议及时导出并妥善保存。' : '清理浏览器数据或更换设备，可能导致已保存的作品丢失。建议及时导出并妥善保存。' }}</p>
           </section>
         </div>
 
@@ -838,6 +878,7 @@ function showPrivacy() {
       :dynamic-bpm="dynamicBpm"
       :dynamic-photos-per-beat="dynamicPhotosPerBeat"
       :dynamic-video-url="dynamicVideoUrl"
+      :xhs-mode="xhsMode"
       @change-bpm="onDynamicBpmChange"
       @change-photos-per-beat="onDynamicPhotosPerBeatChange"
       @play-dynamic="onPlayDynamic"
@@ -863,6 +904,18 @@ function showPrivacy() {
     />
 
     <PhotoViewer :url="viewingUrl" @close="viewingUrl = ''" />
+
+    <div v-if="captionVisible" class="caption-mask" @click.self="captionVisible = false">
+      <section class="caption-panel">
+        <header>
+          <strong>发布文案</strong>
+          <button type="button" aria-label="关闭" @click="captionVisible = false">×</button>
+        </header>
+        <p>长按下方文字，选择并复制</p>
+        <div class="caption-copy-text" @click.stop>{{ captionText }}</div>
+        <button class="caption-done" type="button" @click="captionVisible = false">完成</button>
+      </section>
+    </div>
 
     <SnackBar
       :visible="!!snackbar"
@@ -922,4 +975,12 @@ function showPrivacy() {
 .bottom-bar { position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:50; display:flex; gap:10px; }
 .bar-btn { padding:12px 28px; border:none; border-radius:24px; background:rgba(0,0,0,.82); color:#fff; font-size:14px; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.2); }
 .bar-btn.primary { background:#ff6b6b; }
+.caption-mask { position:fixed; inset:0; z-index:260; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,.45); }
+.caption-panel { width:100%; max-width:420px; max-height:80vh; overflow:auto; padding:20px; border-radius:16px; background:#fffefa; color:#292824; box-shadow:0 14px 44px rgba(0,0,0,.2); }
+.caption-panel header { display:flex; align-items:center; justify-content:space-between; }
+.caption-panel header strong { font-size:16px; }
+.caption-panel header button { width:30px; height:30px; border:0; border-radius:50%; background:#f1f0eb; color:#555; font-size:21px; }
+.caption-panel p { margin:12px 0 8px; color:#888; font-size:12px; }
+.caption-copy-text { padding:14px; border:1px solid #e9e5dc; border-radius:10px; background:#f8f6f0; color:#45423b; font-size:14px; line-height:1.8; white-space:pre-wrap; user-select:text; -webkit-user-select:text; -webkit-touch-callout:default; }
+.caption-done { width:100%; margin-top:14px; padding:12px; border:0; border-radius:9px; background:#292824; color:#fff; font:inherit; }
 </style>
