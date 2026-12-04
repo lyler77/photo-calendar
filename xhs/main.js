@@ -10,10 +10,14 @@ function supportsFlexGap() {
   flex.style.display = 'flex'
   flex.style.flexDirection = 'column'
   flex.style.rowGap = '1px'
-  flex.appendChild(document.createElement('div'))
-  flex.appendChild(document.createElement('div'))
+  const first = document.createElement('div')
+  const second = document.createElement('div')
+  first.style.height = '1px'
+  second.style.height = '1px'
+  flex.appendChild(first)
+  flex.appendChild(second)
   document.body.appendChild(flex)
-  const supported = flex.scrollHeight === 1
+  const supported = flex.scrollHeight === 3
   flex.parentNode.removeChild(flex)
   return supported
 }
