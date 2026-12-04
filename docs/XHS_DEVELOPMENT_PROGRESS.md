@@ -42,3 +42,10 @@
 - GitHub 分支提交或 Actions 构建通过不代表平台模拟器、Android、iOS 已通过。
 - `postNote` 成功只代表唤起笔记发布页，不代表笔记发布成功。
 - 小红书容器不沿用 Web Umami 外网统计请求。
+
+## 2026-12-04 真机反馈修正
+
+- 页面顶部间距改为读取小红书容器 `miniTool.getWindowInfo()`：按安全区顶部与胶囊 / 原生按钮矩形计算内容起点，读取失败时保留 30px 兜底；不再依赖固定 30px 作为唯一适配。
+- 动态视频发布改为通过 `postNote({ title, content, pageType, mediaInfo })` 同时带入标题、默认正文与 MP4；默认正文沿用产品已有月历文案风格。
+- 按 2026-12-02 官方小工具能力清单，`miniTool` 公开相册保存接口只有 `saveImageToPhotosAlbum`，没有视频保存接口；已移除未公开的 `saveVideoToPhotosAlbum` 探测与对应按钮，不再向用户展示不可用操作。
+- 以上修改已提交至适配分支；顶部避让、发布页正文预填仍需用户在 iPad 小红书客户端实测，不能以 CI 构建成功代替真机验证。
