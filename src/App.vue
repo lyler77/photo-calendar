@@ -977,7 +977,7 @@ function showPrivacy() {
 .help-link { border:0; background:transparent; padding:3px 8px; font-size:11px; cursor:pointer; opacity:.8; }
 .batch-import-btn { border:1px solid rgba(128,128,128,.35); background:rgba(255,255,255,.55); color:inherit; padding:7px 14px; border-radius:18px; font-size:12px; cursor:pointer; }
 .footer-note { font-size:11px; text-align:center; margin-top:16px; }
-.bottom-bar { position:fixed; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:50; display:flex; gap:10px; }
+.bottom-bar { position:fixed; left:50%; bottom:16px; bottom:calc(16px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:50; display:flex; gap:10px; }
 .bar-btn { padding:12px 28px; border:none; border-radius:24px; background:rgba(0,0,0,.82); color:#fff; font-size:14px; cursor:pointer; box-shadow:0 4px 12px rgba(0,0,0,.2); }
 .bar-btn.primary { background:#ff6b6b; }
 .caption-mask { position:fixed; inset:0; z-index:260; display:flex; align-items:center; justify-content:center; padding:22px; background:rgba(0,0,0,.45); }
