@@ -31,3 +31,27 @@ button:focus, a:focus, input:focus, select:focus, textarea:focus, [role="button"
 button:disabled {
   cursor: not-allowed;
 }
+/* Chrome 61 does not implement Flexbox gap. The entry script adds
+   .supports-flex-gap only after a real layout measurement succeeds. */
+html:not(.supports-flex-gap) .snackbar > * + * { margin-left: 12px; }
+html:not(.supports-flex-gap) .row > * { margin-right: 10px; margin-bottom: 10px; }
+html:not(.supports-flex-gap) .template-card > * + * { margin-top: 6px; }
+html:not(.supports-flex-gap) .overlay-controls > * + * { margin-top: 12px; }
+html:not(.supports-flex-gap) .choice-group > * + * { margin-left: 7px; }
+html:not(.supports-flex-gap) .slider-wrap > * + * { margin-left: 12px; }
+html:not(.supports-flex-gap) .dynamic-settings label > * + * { margin-left: 8px; }
+html:not(.supports-flex-gap) .actions > * + * { margin-left: 10px; }
+html:not(.supports-flex-gap) .batch-summary > * + * { margin-left: 14px; }
+html:not(.supports-flex-gap) .date-control > * + * { margin-left: 10px; }
+html:not(.supports-flex-gap) .replace-choice > * + * { margin-top: 6px; }
+html:not(.supports-flex-gap) .group-main > * + * { margin-left: 9px; }
+html:not(.supports-flex-gap) .group-info > * + * { margin-top: 3px; }
+html:not(.supports-flex-gap) .alternatives > * + * { margin-left: 8px; }
+html:not(.supports-flex-gap) .alternative-choice > * + * { margin-top: 5px; }
+html:not(.supports-flex-gap) .no-date-row > * + * { margin-left: 7px; }
+html:not(.supports-flex-gap) .batch-list > * + * { margin-top: 8px; }
+html:not(.supports-flex-gap) .item-info > * + * { margin-top: 3px; }
+html:not(.supports-flex-gap) .batch-actions > * + * { margin-left: 10px; }
+html:not(.supports-flex-gap) .privacy-content > * + * { margin-top: 19px; }
+html:not(.supports-flex-gap) .import-actions > * + * { margin-top: 7px; }
+html:not(.supports-flex-gap) .bottom-bar > * + * { margin-left: 10px; }
