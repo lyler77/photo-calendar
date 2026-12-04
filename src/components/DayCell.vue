@@ -65,13 +65,18 @@ const textStyle = computed(() => {
 /* 样式保持完全一致，不用改 */
 .cell {
   position: relative;
-  aspect-ratio: 1 / 1;
+
   border: 1px solid #eee;
   border-radius: 6px;
   overflow: hidden;
   background: #fff;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+.cell::before {
+  content: '';
+  display: block;
+  padding-top: 100%;
 }
 .cell.empty {
   background: transparent;
@@ -81,7 +86,7 @@ const textStyle = computed(() => {
   cursor: pointer;
   outline-offset: 2px;
 }
-.cell.day:focus-visible {
+.cell.day:focus {
   outline: 2px solid currentColor;
 }
 .cell.day:active {
@@ -92,6 +97,9 @@ const textStyle = computed(() => {
   border-width: 2px;
 }
 .photo {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
