@@ -358,6 +358,27 @@ export async function saveImageToAlbum(blob) {
   return true
 }
 
+export async function saveVideoToAlbum(blob) {
+  const caps = await getCapabilities()
+  const xhs = typeof window !== 'undefined' ? window.xhs : null
+  const saveVideo = (xhs && typeof xhs.saveVideoToPhotosAlbum === 'function')
+    ? xhs.saveVideoToPhotosAlbum.bind(xhs)
+    : (caps.miniTool && typeof caps.miniTool.saveVideoToPhotosAlbum === 'function')
+      ? caps.miniTool.saveVideoToPhotosAlbum.bind(caps.miniTool)
+      : null
+  if (!saveVideo) {
+    throw new Error('当前小红书客户端未开放视频保存到相册接口。你仍可通过「发布笔记」使用已生成的视频。')
+  }
+  const data = await readBlobAsBase64(blob)
+  const temp = await caps.miniTool.writeTempFile({ data: 'data:video/mp4;base64,' + data })
+  if (!temp || !temp.filePath) throw new Error('视频临时文件创建失败')
+  const result = await saveVideo({ filePath: temp.filePath })
+  if (result && result.errMsg && !/saveVideoToPhotosAlbum:ok/.test(result.errMsg)) {
+    throw new Error('小红书未确认视频保存成功，请检查相册权限后重试')
+  }
+  return true
+}
+
 export async function publishVideoNote(blob, title) {
   const caps = await getCapabilities()
   if (caps.version < 9430) {
