@@ -1,3 +1,5 @@
+import { isXhsRuntime, loadProjectFromXhs, saveProjectToXhs } from '../platform/xhs'
+
 const DB_NAME = 'photo-calendar'
 const DB_VERSION = 1
 const STORE = 'project'
@@ -19,7 +21,6 @@ function openDB() {
     req.onsuccess = () => {
       settled = true
       const db = req.result
-      // Safari/iPadOS 可能主动关闭空闲数据库连接；版本变化时也必须释放旧连接。
       db.onversionchange = () => {
         db.close()
         dbPromise = null
@@ -48,6 +49,7 @@ function openDB() {
 }
 
 export async function loadProject() {
+  if (isXhsRuntime()) return loadProjectFromXhs()
   const db = await openDB()
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readonly')
@@ -58,6 +60,7 @@ export async function loadProject() {
 }
 
 export async function saveProject(data) {
+  if (isXhsRuntime()) return saveProjectToXhs(data)
   const db = await openDB()
   return new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite')
