@@ -20,7 +20,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 <template>
   <Transition name="fade">
     <div v-if="visible" class="mask" @click="$emit('close')">
-      <div class="sheet" @click.stop>
+      <div class="sheet export-sheet" @click.stop>
         <div class="sheet-topbar">
           <div class="handle" />
           <button class="sheet-close" type="button" aria-label="关闭导出面板" @click="$emit('close')">×</button>
