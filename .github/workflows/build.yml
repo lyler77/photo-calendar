@@ -27,3 +27,15 @@ jobs:
         run: npm ci
       - name: Build production bundle
         run: npm run build
+      - name: Build Xiaohongshu mini-tool bundle
+        run: npm run build:xhs
+      - name: Audit offline mini-tool output
+        run: npm run audit:xhs
+      - name: Package mini-tool ZIP
+        run: cd dist-xhs && zip -qr ../photo-calendar-xhs.zip .
+      - name: Upload mini-tool ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-calendar-xhs
+          path: photo-calendar-xhs.zip
+          if-no-files-found: error
