@@ -16,7 +16,7 @@ import { renderMonth, renderYear } from './composables/useExport'
 import { useDynamicCalendar } from './composables/useDynamicCalendar'
 import { track } from './composables/useTrack'
 import { compressImage, loadBitmap } from './composables/useImage'
-import { isXhsRuntime, saveImageToAlbum, publishVideoNote, getGuideSeen, setGuideSeen } from './platform/xhs'
+import { isXhsRuntime, saveImageToAlbum, saveVideoToAlbum, publishVideoNote, getGuideSeen, setGuideSeen } from './platform/xhs'
 
 const now = new Date()
 const year = ref(now.getFullYear())
@@ -580,6 +580,18 @@ async function onRecordDynamic() {
   }
 }
 
+async function onSaveDynamicVideoToAlbum() {
+  const file = dynamicVideoFile.value
+  if (!file) return
+  try {
+    await saveVideoToAlbum(file)
+    track('dynamic_video_album_save')
+    showSnackbar('视频已保存到系统相册。', '', null, 4000)
+  } catch (error) {
+    showSnackbar(error && error.message ? error.message : '暂时无法保存视频到相册，请使用发布笔记方式保存。', '', null, 6000)
+  }
+}
+
 async function onSaveDynamicVideo() {
   const file = dynamicVideoFile.value
   if (!file || !dynamicVideoUrl.value) return
@@ -890,6 +902,7 @@ function showPrivacy() {
       @replay-dynamic="onReplayDynamic"
       @record-dynamic="onRecordDynamic"
       @save-video="onSaveDynamicVideo"
+      @save-video-album="onSaveDynamicVideoToAlbum"
       @change-type="onChangeExportType"
       @save="saveExport"
       @copy="copyCaption"
