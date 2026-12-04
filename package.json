@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "build:xhs": "vite build --config vite.config.xhs.js"
+    "build:xhs": "vite build --config vite.config.xhs.js",
+    "audit:xhs": "node scripts/audit-xhs-output.mjs dist-xhs"
   },
   "dependencies": {
     "exifr": "^7.1.3",
