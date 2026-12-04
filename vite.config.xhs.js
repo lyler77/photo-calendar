@@ -20,6 +20,7 @@ export default defineConfig({
         const outputDir = resolve(projectRoot, 'dist-xhs')
         mkdirSync(outputDir, { recursive: true })
         copyFileSync(resolve(projectRoot, 'xhs/index.html'), resolve(outputDir, 'index.html'))
+        copyFileSync(resolve(projectRoot, 'xhs/boot-diagnostics.js'), resolve(outputDir, 'boot-diagnostics.js'))
       }
     }
   ],
