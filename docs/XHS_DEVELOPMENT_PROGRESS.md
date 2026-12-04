@@ -24,9 +24,18 @@
 
 1. **本地完整构建**：当前执行环境无法解析 GitHub 域名，不能克隆仓库和安装 npm 依赖；已把 Web + XHS 两套构建、静态审计与 ZIP 产物上传加入 GitHub Actions，等待 PR CI 结果。
 2. **动态 MP4 编码**：官方公开文档未明确承诺 `canvas.captureStream()` / `MediaRecorder`。代码保留现有 MP4 实现，需在创服模拟器、Android、iOS 验证，不以 `writeTempFile` 支持 MP4 推断编码能力。
-3. **真机持久化**：Storage / 文件系统 API 需在容器验证真实返回结构、分片边界、读写性能、可用空间及大照片内存峰值。
+3. **真机持久化**：Storage / 文件系统 API 需在容器验证真实返回结构、分片边界、读写性能、可用空间及大照片内存峰值；代码已按官方返回值校验 writtenBytes / bytesRead，并在写入前检查文件系统容量。
 4. **旧版兼容**：当前不启用浏览器存储回退。客户端版本未知或低于 Storage 9.46 / 文件系统 9.49 时明确提示升级；是否需要额外支持旧版本，待实际用户设备覆盖率评估。
 5. **导出交互**：图片保存、视频发布页和文案选择 UI 已接入容器动作；仍需在真实容器验证 API 调用、权限弹窗、文件体积与用户取消路径。
+
+## 最近一次构建产物
+
+- GitHub Actions：run #85，全部步骤成功。
+- PR head：`a5809e9a385c8251f1176e97cccd9693c95d21c9`。
+- ZIP：`photo-calendar-xhs.zip`，100,001 bytes。
+- SHA-256：`89ab3ca39b1edf7378338c401bd0916851c764f6e874443b801c56d76d98d039`。
+- 本地对下载产物执行了 ZIP 目录检查、`node --check` 和禁止 API 字符串扫描；未发现 IndexedDB、localStorage、clipboard、fetch、XHR、eval、new Function 等代码。
+- Chrome 61 样式回退已加入包内，但仍未在 Chrome 61 / Android 8.1 实机或模拟器验证。
 
 ## 绝不误报
 
