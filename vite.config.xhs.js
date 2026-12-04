@@ -7,7 +7,12 @@ import { copyFileSync, mkdirSync } from 'node:fs'
 const projectRoot = dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
-  define: { __XHS_MINITOOL__: true },
+  define: {
+    __XHS_MINITOOL__: true,
+    // Vue and some bundled dependencies inspect this Node.js variable at runtime.
+    // The mini-tool WebView has no process global, so replace it at build time.
+    'process.env.NODE_ENV': JSON.stringify('production')
+  },
   publicDir: false,
   resolve: {
     alias: [{ find: './useDraftDB', replacement: resolve(projectRoot, 'xhs/useDraftDB.js') }]
