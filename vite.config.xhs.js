@@ -1,7 +1,10 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
-import { resolve } from 'node:path'
+import { resolve, dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { copyFileSync, mkdirSync } from 'node:fs'
+
+const projectRoot = dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
   plugins: [
@@ -9,9 +12,9 @@ export default defineConfig({
     {
       name: 'xhs-static-entry',
       closeBundle() {
-        const outputDir = resolve(__dirname, 'dist-xhs')
+        const outputDir = resolve(projectRoot, 'dist-xhs')
         mkdirSync(outputDir, { recursive: true })
-        copyFileSync(resolve(__dirname, 'xhs/index.html'), resolve(outputDir, 'index.html'))
+        copyFileSync(resolve(projectRoot, 'xhs/index.html'), resolve(outputDir, 'index.html'))
       }
     }
   ],
@@ -22,7 +25,7 @@ export default defineConfig({
     cssCodeSplit: false,
     sourcemap: false,
     lib: {
-      entry: resolve(__dirname, 'src/main.js'),
+      entry: resolve(projectRoot, 'src/main.js'),
       name: 'PhotoCalendar',
       formats: ['iife'],
       fileName: function () { return 'assets/app.js' },
