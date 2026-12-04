@@ -39,9 +39,8 @@ jobs:
           set -euo pipefail
           while IFS= read -r file; do
             [ -z "$file" ] && continue
-            extension=".\${file##*.}"
-            case "$extension" in
-              .jpg|.css|.aac|.gif|.svg|.png|.js|.webp|.wav|.woff|.mp4|.mp3|.jpeg|.json|.html|.woff2|.m4a) ;;
+            case "$file" in
+              *.jpg|*.css|*.aac|*.gif|*.svg|*.png|*.js|*.webp|*.wav|*.woff|*.mp4|*.mp3|*.jpeg|*.json|*.html|*.woff2|*.m4a) ;;
               *) echo "::error::Unsupported file in ZIP: $file"; exit 1 ;;
             esac
           done < <(unzip -Z1 photo-calendar-xhs.zip | grep -v '/$')
