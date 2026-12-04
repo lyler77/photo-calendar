@@ -6,7 +6,7 @@ let capabilityPromise = null
 let fileCounter = 0
 
 export function isXhsRuntime() {
-  return typeof window !== 'undefined' && !!(window.xhs && window.xhs.miniTool)
+  return typeof window !== 'undefined' && !!window.xhs
 }
 
 function getMiniTool() {
@@ -172,7 +172,7 @@ function photoPath(root, key, suffix) {
   return root + '/photo-calendar/photos/' + key.replace(/[^0-9-]/g, '') + '-' + suffix + '.jpg'
 }
 
-async function saveProjectToXhs(data) {
+export async function saveProjectToXhs(data) {
   const storage = await requireStorage()
   const fileSystem = await requireFileSystem()
   const miniTool = fileSystem.miniTool
@@ -257,7 +257,7 @@ async function saveProjectToXhs(data) {
   return true
 }
 
-async function loadProjectFromXhs() {
+export async function loadProjectFromXhs() {
   const storage = await requireStorage()
   const fileSystem = await requireFileSystem()
   const result = await storage.miniTool.getStorage({ key: STORAGE_KEY })
