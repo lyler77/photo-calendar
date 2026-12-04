@@ -20,7 +20,8 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
             blob: entry.blob,
             url: URL.createObjectURL(entry.blob),
             width: entry.width,
-            height: entry.height
+            height: entry.height,
+            filePath: entry.filePath
           }
         }
         if (project.year && yearRef) yearRef.value = project.year
@@ -43,7 +44,7 @@ export function usePhotos({ yearRef, monthRef, getStyleSnapshot, onSaveError } =
     saveQueue = saveQueue.catch(() => {}).then(async () => {
       const entries = {}
       for (const [key, p] of Object.entries(photos)) {
-        entries[key] = { blob: p.blob, width: p.width, height: p.height }
+        entries[key] = { blob: p.blob, width: p.width, height: p.height, filePath: p.filePath }
       }
       await saveProject({
         year: yearRef?.value,

@@ -11,7 +11,8 @@ defineProps({
   dynamicProgress: { type: Number, default: 0 },
   dynamicBpm: { type: Number, default: 120 },
   dynamicPhotosPerBeat: { type: Number, default: 2 },
-  dynamicVideoUrl: { type: String, default: '' }
+  dynamicVideoUrl: { type: String, default: '' },
+  xhsMode: { type: Boolean, default: false }
 })
 defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm', 'change-photos-per-beat', 'play-dynamic', 'replay-dynamic', 'record-dynamic'])
 </script>
@@ -19,7 +20,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 <template>
   <Transition name="fade">
     <div v-if="visible" class="mask" @click="$emit('close')">
-      <div class="sheet" @click.stop>
+      <div class="sheet export-sheet" @click.stop>
         <div class="sheet-topbar">
           <div class="handle" />
           <button class="sheet-close" type="button" aria-label="关闭导出面板" @click="$emit('close')">×</button>
@@ -37,7 +38,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
           <div v-else-if="error" class="error">{{ error }}</div>
           <template v-else-if="exportType === 'month-video'">
             <video
-              v-if="dynamicVideoUrl"
+              v-if="dynamicVideoUrl && !xhsMode"
               :src="dynamicVideoUrl"
               class="preview-video"
               controls
@@ -77,25 +78,28 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
           </div>
 
           <div class="actions dynamic-actions">
-            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || !!dynamicVideoUrl" @click="dynamicProgress >= 1 ? $emit('replay-dynamic') : $emit('play-dynamic')">
-              {{ dynamicPlaying ? '播放中…' : dynamicProgress >= 1 ? '重新播放' : '播放预览' }}
+            <button class="btn" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording || (!!dynamicVideoUrl && !xhsMode)" @click="dynamicProgress >= 1 ? $emit('replay-dynamic') : $emit('play-dynamic')">
+              {{ dynamicPlaying ? '播放中…' : (dynamicProgress >= 1 || (dynamicVideoUrl && xhsMode)) ? '重新播放预览' : '播放预览' }}
             </button>
             <button v-if="!dynamicVideoUrl" class="btn primary" :disabled="loading || !dynamicReady || dynamicPlaying || dynamicRecording" @click="$emit('record-dynamic')">
               {{ dynamicRecording ? '正在生成…' : '生成 MP4' }}
             </button>
-            <button v-else class="btn primary" @click="$emit('save-video')">保存视频</button>
+            <template v-else>
+              <button class="btn primary" @click="$emit('save-video')">{{ xhsMode ? '发布笔记' : '保存视频' }}</button>
+            </template>
           </div>
 
-          <p v-if="dynamicRecording || dynamicVideoUrl" class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。' }}</p>
+          <p v-if="dynamicRecording || dynamicVideoUrl" class="tip">{{ dynamicRecording ? '正在生成视频，请保持页面在前台。' : (xhsMode ? '视频已生成。这里显示动态预览；可带入笔记发布页，并自动填写默认文案。' : '视频已生成，可保存到设备。iPhone 可在分享菜单中选择“存储视频”。') }}</p>
         </template>
 
         <template v-else>
           <p v-if="exportType !== 'month' && previewUrl" class="tip-warn">空白格会保留，填更多月份效果更好</p>
           <div class="actions">
-            <button class="btn primary" :disabled="loading || !previewUrl" @click="$emit('save')">保存图片</button>
-            <button class="btn" :disabled="loading || !previewUrl" @click="$emit('copy')">复制文案</button>
+            <button class="btn primary" :disabled="loading || !previewUrl" @click="$emit('save')">{{ xhsMode ? '保存到相册' : '保存图片' }}</button>
+            <button class="btn" :disabled="loading || !previewUrl" @click="$emit('copy')">{{ xhsMode ? '查看文案' : '复制文案' }}</button>
           </div>
-          <p class="tip">导出高清 JPEG。<br>iPhone 用户请直接<b>长按上方图片</b>，选择“存储到照片”。</p>
+          <p v-if="xhsMode" class="tip">导出高清 JPEG，点击上方按钮保存到系统相册。</p>
+          <p v-else class="tip">导出高清 JPEG。<br>iPhone 用户请直接<b>长按上方图片</b>，选择“存储到照片”。</p>
         </template>
       </div>
     </div>

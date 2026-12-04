@@ -27,7 +27,7 @@ function onOpacityChange(e) {
 <template>
   <Transition name="fade">
     <div v-if="visible" class="mask" @click="$emit('close')">
-      <div class="sheet" @click.stop>
+      <div class="sheet style-drawer-sheet" @click.stop>
         <div class="handle" />
 
         <section>

@@ -27,3 +27,27 @@ jobs:
         run: npm ci
       - name: Build production bundle
         run: npm run build
+      - name: Build Xiaohongshu mini-tool bundle
+        run: npm run build:xhs
+      - name: Audit offline mini-tool output
+        run: npm run audit:xhs
+      - name: Package mini-tool ZIP
+        run: cd dist-xhs && zip -qr ../photo-calendar-xhs.zip .
+      - name: Verify packaged ZIP file types
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            case "$file" in
+              *.jpg|*.css|*.aac|*.gif|*.svg|*.png|*.js|*.webp|*.wav|*.woff|*.mp4|*.mp3|*.jpeg|*.json|*.html|*.woff2|*.m4a) ;;
+              *) echo "::error::Unsupported file in ZIP: $file"; exit 1 ;;
+            esac
+          done < <(unzip -Z1 photo-calendar-xhs.zip | grep -v '/$')
+          echo "PASS: every file in photo-calendar-xhs.zip uses an allowed extension"
+      - name: Upload mini-tool ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: photo-calendar-xhs
+          path: photo-calendar-xhs.zip
+          if-no-files-found: error

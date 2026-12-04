@@ -72,6 +72,7 @@ export function useStyle() {
     filter: 'original',
     backgroundImageBlob: null,
     backgroundImageUrl: '',
+    backgroundImagePath: '',
     backgroundOverlayMode: 'dark',
     backgroundTextMode: 'light',
     backgroundOverlayOpacity: 0.5
@@ -85,6 +86,7 @@ export function useStyle() {
       URL.revokeObjectURL(style.backgroundImageUrl)
       style.backgroundImageUrl = ''
       style.backgroundImageBlob = null
+      style.backgroundImagePath = ''
     }
   }
 
@@ -97,6 +99,7 @@ export function useStyle() {
     const { blob } = await compressImage(file, 2000)
     if (style.backgroundImageUrl) URL.revokeObjectURL(style.backgroundImageUrl)
     style.backgroundImageBlob = blob
+    style.backgroundImagePath = ''
     style.backgroundImageUrl = URL.createObjectURL(blob)
     style.backgroundOverlayMode = 'dark'
     style.backgroundOverlayOpacity = 0.5
@@ -120,6 +123,7 @@ export function useStyle() {
   function removeBackgroundImage() {
     if (style.backgroundImageUrl) URL.revokeObjectURL(style.backgroundImageUrl)
     style.backgroundImageBlob = null
+    style.backgroundImagePath = ''
     style.backgroundImageUrl = ''
   }
 
@@ -141,6 +145,7 @@ export function useStyle() {
     if (loaded.backgroundOverlayOpacity !== undefined) style.backgroundOverlayOpacity = loaded.backgroundOverlayOpacity
     if (loaded.backgroundImageBlob) {
       style.backgroundImageBlob = loaded.backgroundImageBlob
+      style.backgroundImagePath = loaded.backgroundImagePath || ''
       style.backgroundImageUrl = URL.createObjectURL(loaded.backgroundImageBlob)
     }
   }
@@ -151,6 +156,7 @@ export function useStyle() {
       backgroundColor: style.backgroundColor,
       filter: style.filter,
       backgroundImageBlob: style.backgroundImageBlob,
+      backgroundImagePath: style.backgroundImagePath,
       backgroundOverlayMode: style.backgroundOverlayMode,
       backgroundTextMode: style.backgroundTextMode,
       backgroundOverlayOpacity: style.backgroundOverlayOpacity
