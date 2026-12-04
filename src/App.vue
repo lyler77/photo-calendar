@@ -79,8 +79,10 @@ const { photos, init, loadError, addPreparedPhotos, removePhoto, scheduleSave, f
   monthRef: month,
   getStyleSnapshot: getSnapshot,
   onSaveError: err => {
-    if (err?.name === 'QuotaExceededError' || err?.code === 22) {
-      showSnackbar('存储空间不足，请导出作品后清理浏览器数据', '', null, 4000)
+    if (xhsMode && !isXhsRuntime()) {
+      showSnackbar('当前预览环境未连接小红书容器，作品仅暂存在页面内，无法持久保存。', '', null, 6000)
+    } else if (err?.name === 'QuotaExceededError' || err?.code === 22 || (xhsMode && /空间不足/.test(err?.message || ''))) {
+      showSnackbar(xhsMode ? '小红书本地空间不足，请导出作品并清理空间后重试' : '存储空间不足，请导出作品后清理浏览器数据', '', null, 5000)
     } else {
       showSnackbar('草稿保存失败，请及时导出作品备份', '', null, 4000)
     }
