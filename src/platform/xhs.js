@@ -324,6 +324,9 @@ export async function saveProject(data) {
 
 export async function saveImageToAlbum(blob) {
   const caps = await getCapabilities()
+  if (caps.version < 9420) {
+    throw new Error('保存图片需要小红书客户端 9.42.0 或更新版本，请升级客户端后重试')
+  }
   if (typeof caps.miniTool.saveImageToPhotosAlbum !== 'function' || typeof caps.miniTool.writeTempFile !== 'function') {
     throw new Error('当前小红书客户端不支持保存图片，请升级客户端后重试')
   }
@@ -337,6 +340,9 @@ export async function saveImageToAlbum(blob) {
 
 export async function publishVideoNote(blob, title) {
   const caps = await getCapabilities()
+  if (caps.version < 9430) {
+    throw new Error('视频笔记发布页需要小红书客户端 9.43.0 或更新版本，请升级客户端后重试')
+  }
   if (typeof caps.miniTool.writeTempFile !== 'function' ||
       typeof caps.miniTool.postNote !== 'function') {
     throw new Error('当前小红书客户端暂不支持将视频带入笔记发布页')
