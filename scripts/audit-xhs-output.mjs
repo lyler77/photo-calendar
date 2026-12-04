@@ -25,6 +25,8 @@ const jsFiles = files.filter(function (file) { return path.extname(file) === '.j
 const cssFiles = files.filter(function (file) { return path.extname(file) === '.css' })
 if (!jsFiles.length) errors.push('no external JavaScript bundle found')
 if (!cssFiles.length) errors.push('no external CSS bundle found')
+if (!fs.existsSync(path.join(root, 'assets', 'app.js'))) errors.push('expected assets/app.js bundle is missing')
+if (!fs.existsSync(path.join(root, 'assets', 'style.css'))) errors.push('expected assets/style.css bundle is missing')
 
 if (fs.existsSync(htmlPath)) {
   const html = fs.readFileSync(htmlPath, 'utf8')
