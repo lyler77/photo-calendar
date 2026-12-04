@@ -31,7 +31,8 @@ defineEmits(['close'])
 }
 .close {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
+  top: 12px;
+  top: calc(12px + env(safe-area-inset-top, 0px));
   right: 16px;
   width: 40px;
   height: 40px;
