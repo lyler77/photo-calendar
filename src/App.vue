@@ -754,7 +754,7 @@ function showPrivacy() {
     </section>
   </div>
 
-  <main class="app">
+  <main class="app" :class="{ 'xhs-mini-tool': xhsMode }">
     <header class="header">
       <button class="nav-btn" :style="{ color: themeTextColor }" @click="goPrev">‹</button>
       <button class="title-wrap" type="button" @click="openMonthPicker">
