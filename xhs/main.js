@@ -22,8 +22,15 @@ function supportsFlexGap() {
   return supported
 }
 
-if (supportsFlexGap()) {
-  document.documentElement.classList.add('supports-flex-gap')
+try {
+  if (supportsFlexGap()) {
+    document.documentElement.classList.add('supports-flex-gap')
+  }
+  createApp(App).mount('#app')
+  window.__PHOTO_CALENDAR_MOUNTED__ = true
+} catch (error) {
+  if (window.__PHOTO_CALENDAR_BOOT_FAIL__) {
+    window.__PHOTO_CALENDAR_BOOT_FAIL__('应用初始化失败。', error && error.message ? error.message : String(error))
+  }
+  throw error
 }
-
-createApp(App).mount('#app')
