@@ -25,6 +25,7 @@ export default defineConfig({
   ],
   build: {
     target: ['es2017', 'chrome61'],
+    cssTarget: ['chrome61', 'ios18.4'],
     outDir: 'dist-xhs',
     emptyOutDir: true,
     cssCodeSplit: false,
