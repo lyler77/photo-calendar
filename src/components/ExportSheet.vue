@@ -105,7 +105,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 
 <style scoped>
 .mask { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 150; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 0 18px calc(16px + env(safe-area-inset-bottom)); max-height: min(88vh, 760px); max-height: min(88dvh, 760px); overflow-y: auto; overscroll-behavior: contain; }
+.sheet { width: 100%; max-width: 560px; background: #fff; border-radius: 18px 18px 0 0; padding: 0 18px calc(16px + env(safe-area-inset-bottom)); max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
 .sheet-topbar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: center; height: 38px; margin: 0 -18px 8px; padding: 0 14px; background: #fff; border-radius: 18px 18px 0 0; }
 .handle { width: 36px; height: 4px; background: #ddd; border-radius: 2px; }
 .sheet-close { position: absolute; right: 14px; top: 4px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #f2f2f0; color: #555; font: 23px/1 Arial, sans-serif; cursor: pointer; }
@@ -116,7 +116,7 @@ defineEmits(['close', 'save', 'save-video', 'copy', 'change-type', 'change-bpm',
 .preview-wrap { display: flex; align-items: center; justify-content: center; min-height: 220px; max-height: 50vh; background: #f7f7f7; border-radius: 10px; padding: 8px; overflow: hidden; }
 .video-preview-wrap { padding: 0; background: #f7f7f7; }
 .preview-img { max-width: 100%; max-height: 50vh; object-fit: contain; border-radius: 6px; }
-.preview-video { display: block; width: auto; max-width: 100%; max-height: 50vh; aspect-ratio: 3 / 4; background: #111; object-fit: contain; }
+.preview-video { display: block; width: auto; max-width: 100%; max-height: 50vh;  background: #111; object-fit: contain; }
 :slotted(.dynamic-canvas) { display: block; width: auto; max-width: 100%; max-height: 50vh; height: auto; aspect-ratio: 3 / 4; object-fit: contain; }
 .loading, .error { font-size: 14px; color: #888; padding: 60px 0; }
 .error { color: #e54; text-align: center; padding: 24px; }
