@@ -8,7 +8,7 @@ defineEmits(['replace', 'view', 'delete', 'close'])
 <template>
   <Transition name="fade">
     <div v-if="visible" class="mask" @click="$emit('close')">
-      <div class="sheet" @click.stop>
+      <div class="sheet photo-action-sheet" @click.stop>
         <button class="item" @click="$emit('view')">查看大图</button>
         <button class="item" @click="$emit('replace')">更换照片</button>
         <button class="item danger" @click="$emit('delete')">删除照片</button>
